@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { storeCents } from '../utils/cents';
 const Schema = mongoose.Schema;
 
 const RepaymentPlanSchema = new Schema(
@@ -91,6 +92,11 @@ const FinanceSchema = new Schema({
         type: RepaymentPlanSchema,
         required: false,
     },
+});
+
+storeCents(FinanceSchema, {
+    fields: ['amount', 'pendingPrinciple', 'interestAmount', 'totalOwed'],
+    currencyFrom: 'amount',
 });
 
 let Finance = mongoose.model('finance', FinanceSchema);

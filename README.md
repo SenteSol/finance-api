@@ -20,6 +20,9 @@ A simple application that lets one track the loans given out to their clients
 - Payments cover unpaid interest first, then the principal
 - Deleting a payment puts the money back on the loan. Interest already charged since that payment is not recalculated
 
+## How amounts are stored
+Amounts are stored as text, such as `$1,000.00`, and as whole cents next to it, such as `amountCents: 100000`. The cents are worked out from the text on every save, so only ever change the text. Loans saved before this only have the text until they are saved again
+
 ## How repayment plans work
 - A plan is optional: a number of repayments, every 7 days (`weekly`) or every 30 days (`monthly`, to match the interest)
 - It covers the whole loan when it starts the day the loan was given. A plan added later covers what is left, with unpaid interest due first
