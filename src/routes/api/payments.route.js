@@ -1,27 +1,24 @@
 import { Router } from 'express';
-import passport from 'passport';
 import { celebrate, Joi, Segments } from 'celebrate';
 import PaymentsController from '../../controllers/payments';
 import { CURRENCIES } from '../../utils/loans';
+import { authenticate } from '../../utils/passport';
+import { asyncHandler } from '../../utils/handlers';
 
 const router = Router();
-router.get('/', PaymentsController.getAllPayments);
+router.use(authenticate);
+
+router.get('/', asyncHandler(PaymentsController.getAllPayments));
 
 router.get(
     '/loans/:loanId',
-    passport.authenticate('jwt', { session: false }, null),
-    PaymentsController.getPaymentByLoanId
+    asyncHandler(PaymentsController.getPaymentByLoanId)
 );
 
-router.get(
-    '/:paymentId',
-    passport.authenticate('jwt', { session: false }, null),
-    PaymentsController.getPayment
-);
+router.get('/:paymentId', asyncHandler(PaymentsController.getPayment));
 
 router.post(
     '/:loanId',
-    passport.authenticate('jwt', { session: false }, null),
     celebrate({
         [Segments.BODY]: Joi.object().keys({
             amount: Joi.number().positive().required(),
@@ -33,13 +30,9 @@ router.post(
             comment: Joi.string().allow(''),
         }),
     }),
-    PaymentsController.makeLoanPayment
+    asyncHandler(PaymentsController.makeLoanPayment)
 );
 
-router.delete(
-    '/:id',
-    passport.authenticate('jwt', { session: false }, null),
-    PaymentsController.deletePayment
-);
+router.delete('/:id', asyncHandler(PaymentsController.deletePayment));
 
 export default router;

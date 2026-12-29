@@ -1,10 +1,12 @@
 import { Router } from 'express';
 import { celebrate, Joi, Segments } from 'celebrate';
 import UserController from '../../controllers/users';
+import { authenticate } from '../../utils/passport';
+import { asyncHandler } from '../../utils/handlers';
 
 const router = Router();
 
-router.get('/', UserController.getUsers);
+router.get('/', authenticate, asyncHandler(UserController.getUsers));
 
 router.post(
     '/',
@@ -17,7 +19,7 @@ router.post(
             confirmPassword: Joi.string().required(),
         }),
     }),
-    UserController.addUser
+    asyncHandler(UserController.addUser)
 );
 
 router.post(
@@ -28,7 +30,7 @@ router.post(
             password: Joi.string().required(),
         }),
     }),
-    UserController.loginUser
+    asyncHandler(UserController.loginUser)
 );
 
 export default router;

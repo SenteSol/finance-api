@@ -1,10 +1,11 @@
 import Clients from '../models/Clients';
 import shortid from 'shortid';
-import { decodeToken } from '../utils/decode-token';
 
 class ClientController {
     static async getAllClients(req, res) {
-        const clients = await Clients.find().sort({ createdAt: -1 });
+        const clients = await Clients.find({
+            managerEmail: req.user.email,
+        }).sort({ _id: -1 });
         if (clients.length === 0) {
             return res.status(200).json({
                 message: 'There are no clients in the system',
@@ -15,7 +16,10 @@ class ClientController {
 
     static async getClient(req, res) {
         const { id } = req.params;
-        const client = await Clients.findOne({ clientId: id });
+        const client = await Clients.findOne({
+            clientId: id,
+            managerEmail: req.user.email,
+        });
         if (!client) {
             return res.status(400).json({
                 message: `There are no clients who exist with id: ${id}`,
@@ -25,17 +29,15 @@ class ClientController {
     }
 
     static async getClientByManager(req, res) {
-        const decodedData = await decodeToken(req);
-        const managerEmail = decodedData.email;
+        const { email: managerEmail } = req.user;
         const clients = await Clients.find({ managerEmail }).sort({
-            createdAt: -1,
+            _id: -1,
         });
         res.json(clients);
     }
 
     static async addClient(req, res) {
-        const decodedData = await decodeToken(req);
-        const managerEmail = decodedData.email;
+        const { email: managerEmail } = req.user;
         const {
             clientName,
             address,
@@ -69,36 +71,33 @@ class ClientController {
     }
 
     static async updateClient(req, res) {
-        const decodedData = await decodeToken(req);
-        const managerEmail = decodedData.email;
         const { id } = req.params;
-        const checkExistingClient = await Clients.findOne({ clientId: id });
-        if (!checkExistingClient) {
+        const client = await Clients.findOne({
+            clientId: id,
+            managerEmail: req.user.email,
+        });
+        if (!client) {
             return res.status(400).json({
                 message: `There are no clients with id: ${id}`,
             });
         }
 
-        if (managerEmail !== checkExistingClient.managerEmail) {
-            return res.status(400).json({
-                message: 'This admin does not manage this client',
-            });
-        }
-
-        await Object.assign(checkExistingClient, req.body);
-        checkExistingClient.save();
+        await client.set(req.body).save();
         return res.status(201).json({
-            checkExistingClient,
+            checkExistingClient: client,
             message: 'You have  updated the client',
         });
     }
 
     static async deleteClient(req, res) {
         const { id } = req.params;
-        const client = await Clients.findOne({ clientId: id });
+        const client = await Clients.findOne({
+            clientId: id,
+            managerEmail: req.user.email,
+        });
         if (!client) {
             return res.status(400).json({
-                message: `There are no loans disbursed with id: ${id}`,
+                message: `There are no clients with id: ${id}`,
             });
         }
         await client.remove();

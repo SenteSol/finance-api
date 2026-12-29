@@ -1,28 +1,21 @@
 import { Router } from 'express';
 import { celebrate, Joi, Segments } from 'celebrate';
 import FinanceController from '../../controllers/finance';
-import passport from 'passport';
 import { CURRENCIES } from '../../utils/loans';
+import { authenticate } from '../../utils/passport';
+import { asyncHandler } from '../../utils/handlers';
 
 const router = Router();
+router.use(authenticate);
 
-router.get('/', FinanceController.getAllLoans);
+router.get('/', asyncHandler(FinanceController.getAllLoans));
 
-router.get(
-    '/:id',
-    passport.authenticate('jwt', { session: false }, null),
-    FinanceController.getLoan
-);
+router.get('/:id', asyncHandler(FinanceController.getLoan));
 
-router.get(
-    '/manager/email',
-    passport.authenticate('jwt', { session: false }, null),
-    FinanceController.getLoansByManager
-);
+router.get('/manager/email', asyncHandler(FinanceController.getLoansByManager));
 
 router.post(
     '/',
-    passport.authenticate('jwt', { session: false }, null),
     celebrate({
         [Segments.BODY]: Joi.object().keys({
             client: Joi.string().required(),
@@ -36,12 +29,11 @@ router.post(
             comment: Joi.string().allow(''),
         }),
     }),
-    FinanceController.addLoan
+    asyncHandler(FinanceController.addLoan)
 );
 
 router.put(
     '/:id',
-    passport.authenticate('jwt', { session: false }, null),
     celebrate({
         [Segments.BODY]: Joi.object().keys({
             client: Joi.string(),
@@ -54,13 +46,9 @@ router.put(
             comment: Joi.string().allow(''),
         }),
     }),
-    FinanceController.updateLoan
+    asyncHandler(FinanceController.updateLoan)
 );
 
-router.delete(
-    '/:id',
-    passport.authenticate('jwt', { session: false }, null),
-    FinanceController.deleteLoan
-);
+router.delete('/:id', asyncHandler(FinanceController.deleteLoan));
 
 export default router;

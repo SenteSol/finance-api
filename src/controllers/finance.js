@@ -3,7 +3,6 @@ import shortid from 'shortid';
 import Payments from '../models/Payments';
 import { buildLoanTerms, currencyOf, parseAmount } from '../utils/loans';
 import dayjs from 'dayjs';
-import { decodeToken } from '../utils/decode-token';
 
 const isPastDate = (date) => dayjs(date).isBefore(dayjs());
 
@@ -14,7 +13,9 @@ const invalidDate = (res) =>
 
 class FinanceController {
     static async getAllLoans(req, res) {
-        const loans = await Finance.find().sort({ createdAt: -1 });
+        const loans = await Finance.find({
+            managerEmail: req.user.email,
+        }).sort({ _id: -1 });
         if (loans.length === 0) {
             return res.status(200).json({
                 message: 'There are no loans disbursed',
@@ -24,17 +25,19 @@ class FinanceController {
     }
 
     static async getLoansByManager(req, res) {
-        const decodedData = await decodeToken(req);
-        const managerEmail = decodedData.email;
+        const { email: managerEmail } = req.user;
         const loans = await Finance.find({ managerEmail }).sort({
-            createdAt: -1,
+            _id: -1,
         });
         res.json(loans);
     }
 
     static async getLoan(req, res) {
         const { id } = req.params;
-        const loan = await Finance.findOne({ loanId: id });
+        const loan = await Finance.findOne({
+            loanId: id,
+            managerEmail: req.user.email,
+        });
         if (!loan) {
             return res.status(200).json({
                 message: 'There are no loans disbursed with this id',
@@ -44,8 +47,7 @@ class FinanceController {
     }
 
     static async addLoan(req, res) {
-        const decodedData = await decodeToken(req);
-        const managerEmail = decodedData.email;
+        const { email: managerEmail } = req.user;
         const { client, amount, rate, dateDisbursed, currency, comment } =
             req.body;
         if (!isPastDate(dateDisbursed)) return invalidDate(res);
@@ -68,7 +70,10 @@ class FinanceController {
     static async updateLoan(req, res) {
         const { client, comment, ...terms } = req.body;
         const { id } = req.params;
-        const loan = await Finance.findOne({ loanId: id });
+        const loan = await Finance.findOne({
+            loanId: id,
+            managerEmail: req.user.email,
+        });
         if (!loan) {
             return res.status(200).json({
                 message: 'There are no loans disbursed with this id',
@@ -115,7 +120,10 @@ class FinanceController {
 
     static async deleteLoan(req, res) {
         const { id } = req.params;
-        const loan = await Finance.findOne({ loanId: id });
+        const loan = await Finance.findOne({
+            loanId: id,
+            managerEmail: req.user.email,
+        });
         if (!loan) {
             return res.status(200).json({
                 message: 'There are no loans disbursed with this id',

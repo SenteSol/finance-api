@@ -1,31 +1,20 @@
 import { Router } from 'express';
 import { celebrate, Joi, Segments } from 'celebrate';
-import passport from 'passport';
 import ClientController from '../../controllers/clients';
+import { authenticate } from '../../utils/passport';
+import { asyncHandler } from '../../utils/handlers';
 
 const router = Router();
+router.use(authenticate);
 
-router.get(
-    '/',
-    passport.authenticate('jwt', { session: false }, null),
-    ClientController.getAllClients
-);
+router.get('/', asyncHandler(ClientController.getAllClients));
 
-router.get(
-    '/:id',
-    passport.authenticate('jwt', { session: false }, null),
-    ClientController.getClient
-);
+router.get('/:id', asyncHandler(ClientController.getClient));
 
-router.get(
-    '/manager/email',
-    passport.authenticate('jwt', { session: false }, null),
-    ClientController.getClientByManager
-);
+router.get('/manager/email', asyncHandler(ClientController.getClientByManager));
 
 router.post(
     '/',
-    passport.authenticate('jwt', { session: false }, null),
     celebrate({
         [Segments.BODY]: Joi.object().keys({
             address: Joi.string().required(),
@@ -36,12 +25,11 @@ router.post(
             clientContactNumber: Joi.string().required(),
         }),
     }),
-    ClientController.addClient
+    asyncHandler(ClientController.addClient)
 );
 
 router.put(
     '/:id',
-    passport.authenticate('jwt', { session: false }, null),
     celebrate({
         [Segments.BODY]: Joi.object().keys({
             address: Joi.string(),
@@ -52,13 +40,9 @@ router.put(
             clientContactNumber: Joi.string(),
         }),
     }),
-    ClientController.updateClient
+    asyncHandler(ClientController.updateClient)
 );
 
-router.delete(
-    '/:id',
-    passport.authenticate('jwt', { session: false }, null),
-    ClientController.deleteClient
-);
+router.delete('/:id', asyncHandler(ClientController.deleteClient));
 
 export default router;

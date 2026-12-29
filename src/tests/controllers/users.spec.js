@@ -54,7 +54,7 @@ describe('Test the users feature', function() {
         expect(response.status).to.equal(400);
     });
     it('Should get all users', async () => {
-        const response = await BaseTest.get('auth').send({});
+        const response = await BaseTest.get('auth').set('Authorization', (await BaseTest.post('auth').send(user3)).body.token);
         expect(response.status).to.equal(200);
     });
     it('tests for the creation of a user', async () => {
