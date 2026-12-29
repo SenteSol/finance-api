@@ -1,5 +1,4 @@
 import js from '@eslint/js';
-import babelParser from '@babel/eslint-parser';
 import prettier from 'eslint-plugin-prettier/recommended';
 import globals from 'globals';
 
@@ -9,7 +8,6 @@ export default [
     prettier,
     {
         languageOptions: {
-            parser: babelParser,
             globals: globals.node,
         },
         rules: {
