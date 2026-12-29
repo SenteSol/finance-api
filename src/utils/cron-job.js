@@ -1,66 +1,78 @@
-import dayjs from 'dayjs';
-// const cron = require('node-cron');
 import cron from 'node-cron';
 import Finance from '../models/Finance';
-import { convertCurrencyToInteger, addCurrencySymbol } from './loans';
+import {
+    addPeriods,
+    calculateInterest,
+    completedPeriods,
+    currencyOf,
+    getCurrencyPrice,
+    parseAmount,
+} from './loans';
 
-const checkLoans = (loans) =>
-    loans.map(async (loan) => {
-        const {
-            loanId,
-            pendingPrinciple,
-            dateDisbursed,
-            amount,
-            rate,
-            managerEmail,
-            months,
-            interestAmount,
-            client,
-            dateUpdated,
-            totalOwed,
-            dateCleared,
-        } = loan;
+const chargeLoan = async (loan) => {
+    const { amount, pendingPrinciple, totalOwed, dateUpdated } = loan;
+    const periods = completedPeriods(dateUpdated);
+    if (periods === 0 || parseAmount(totalOwed) === 0) return false;
 
-        const lastDate = dayjs(dateUpdated);
-        const today = dayjs(dayjs().format('YYYY-MM-DD'));
-        const dateDifference = today.diff(lastDate, 'day');
-        console.log(typeof dateDifference, 'the dayjs date diff ========>');
+    const currency = currencyOf(amount);
+    const interest = calculateInterest(
+        periods,
+        parseAmount(pendingPrinciple || amount),
+        parseFloat(loan.rate)
+    );
 
-        if (dateDifference === 30 && !dateCleared) {
-            const currency = convertCurrencyToInteger(
-                pendingPrinciple || amount
-            );
-            const total = convertCurrencyToInteger(totalOwed);
-            const principal = currency * 0.05 + total;
-
-            const newPrincipal = addCurrencySymbol(amount, principal);
-            const checkExistingLoan = await Finance.findOne({ loanId });
-
-            const newLoan = {
-                loanId,
-                client,
-                dateDisbursed,
-                pendingPrinciple,
-                dateUpdated: dayjs().format('YYYY-MM-DD'),
-                amount,
-                rate,
-                interestAmount,
-                managerEmail,
-                months,
-                totalOwed: newPrincipal,
-            };
-            await Object.assign(checkExistingLoan, newLoan);
-            await checkExistingLoan.save();
-            console.log(newLoan, 'saved the data =====>');
-            return 'success';
+    // Matching on the values we read means that a loan already charged by
+    // another worker, or paid in the meantime, is left for the next run.
+    const { modifiedCount } = await Finance.updateOne(
+        { _id: loan._id, dateUpdated, totalOwed },
+        {
+            totalOwed: getCurrencyPrice(
+                currency,
+                parseAmount(totalOwed) + interest
+            ),
+            interestAmount: getCurrencyPrice(
+                currency,
+                parseAmount(loan.interestAmount) + interest
+            ),
+            months: loan.months + periods,
+            dateUpdated: addPeriods(dateUpdated, periods),
         }
-    });
+    );
+    return modifiedCount === 1;
+};
 
+const tryChargeLoan = async (loan) => {
+    try {
+        return await chargeLoan(loan);
+    } catch (err) {
+        console.error(
+            `Could not charge interest on loan ${loan.loanId}:`,
+            err.message
+        );
+        return false;
+    }
+};
+
+// Charges every open loan for the periods it has completed and returns how
+// many loans were charged.
+export const accrueInterest = async () => {
+    const loans = await Finance.find({ dateCleared: null });
+    const results = await Promise.all(loans.map(tryChargeLoan));
+    return results.filter(Boolean).length;
+};
+
+const runAccrual = async () => {
+    try {
+        const charged = await accrueInterest();
+        console.log(`Interest charged on ${charged} loan(s)`);
+    } catch (err) {
+        console.error('Interest run failed:', err.message);
+    }
+};
+
+// Runs every day at 23:59, and once on startup to catch up on any run missed
+// while the server was down.
 export const runCron = () => {
-    // runs everyday at 23:59
-    // Update Loans at 11:59 PM every day.
-    cron.schedule('59 23 * * *', async () => {
-        const loans = await Finance.find().sort({ createdAt: -1 });
-        return checkLoans(loans);
-    });
+    cron.schedule('59 23 * * *', runAccrual);
+    return runAccrual();
 };

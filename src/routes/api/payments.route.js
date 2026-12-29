@@ -2,6 +2,7 @@ import { Router } from 'express';
 import passport from 'passport';
 import { celebrate, Joi, Segments } from 'celebrate';
 import PaymentsController from '../../controllers/payments';
+import { CURRENCIES } from '../../utils/loans';
 
 const router = Router();
 router.get('/', PaymentsController.getAllPayments);
@@ -23,10 +24,13 @@ router.post(
     passport.authenticate('jwt', { session: false }, null),
     celebrate({
         [Segments.BODY]: Joi.object().keys({
-            amount: Joi.number().required(),
+            amount: Joi.number().positive().required(),
             datePaid: Joi.string().required(),
-            currency: Joi.string().required(),
-            comment: Joi.string(),
+            currency: Joi.string()
+                .valid(...CURRENCIES)
+                .insensitive()
+                .required(),
+            comment: Joi.string().allow(''),
         }),
     }),
     PaymentsController.makeLoanPayment

@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { celebrate, Joi, Segments } from 'celebrate';
 import FinanceController from '../../controllers/finance';
 import passport from 'passport';
+import { CURRENCIES } from '../../utils/loans';
 
 const router = Router();
 
@@ -25,11 +26,14 @@ router.post(
     celebrate({
         [Segments.BODY]: Joi.object().keys({
             client: Joi.string().required(),
-            amount: Joi.number().required(),
-            currency: Joi.string().required(),
-            rate: Joi.number().required(),
+            amount: Joi.number().positive().required(),
+            currency: Joi.string()
+                .valid(...CURRENCIES)
+                .insensitive()
+                .required(),
+            rate: Joi.number().min(0).required(),
             dateDisbursed: Joi.string().required(),
-            comment: Joi.string(),
+            comment: Joi.string().allow(''),
         }),
     }),
     FinanceController.addLoan
@@ -41,11 +45,13 @@ router.put(
     celebrate({
         [Segments.BODY]: Joi.object().keys({
             client: Joi.string(),
-            amount: Joi.number(),
-            currency: Joi.string(),
-            rate: Joi.number(),
+            amount: Joi.number().positive(),
+            currency: Joi.string()
+                .valid(...CURRENCIES)
+                .insensitive(),
+            rate: Joi.number().min(0),
             dateDisbursed: Joi.string(),
-            comment: Joi.string(),
+            comment: Joi.string().allow(''),
         }),
     }),
     FinanceController.updateLoan
