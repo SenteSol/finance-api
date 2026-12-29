@@ -1,0 +1,57 @@
+import Finance from '../models/Finance';
+import { withClientIds } from './borrowers';
+import { summariseRepayment } from './repayments';
+
+export const LOAN_STATUSES = ['open', 'late', 'cleared'];
+export const CLIENT_LOANS = ['open', 'none'];
+
+// Amounts are stored as text, such as "UGX 0.00"
+const NOTHING = /^\D*0(\.0+)?$/;
+
+const IS_OPEN = { dateCleared: null, totalOwed: { $not: NOTHING } };
+
+const CURRENCY_FILTERS = {
+    USD: { amount: /\$/ },
+    UGX: { amount: /UGX/ },
+    EUR: { amount: { $not: /\$|UGX/ } },
+};
+
+// How late a loan is depends on today, so it can't be looked up directly
+const findLateIds = async (managerEmail) => {
+    const loans = await Finance.find({
+        managerEmail,
+        ...IS_OPEN,
+        repaymentPlan: { $ne: null },
+    });
+    return loans
+        .filter((loan) => summariseRepayment(loan).daysLate > 0)
+        .map(({ _id }) => _id);
+};
+
+const byStatus = async (managerEmail, status) => {
+    if (status === 'open') return IS_OPEN;
+    if (status === 'cleared') return { $nor: [IS_OPEN] };
+    if (status === 'late') {
+        return { _id: { $in: await findLateIds(managerEmail) } };
+    }
+    return {};
+};
+
+export const filterLoans = async (managerEmail, { status, currency }) => ({
+    managerEmail,
+    ...(await byStatus(managerEmail, status)),
+    ...CURRENCY_FILTERS[currency],
+});
+
+export const filterClients = async (managerEmail, { loans }) => {
+    if (!loans) return { managerEmail };
+    const openLoans = await withClientIds(
+        await Finance.find({ managerEmail, ...IS_OPEN }),
+        managerEmail
+    );
+    const borrowers = openLoans.map(({ clientId }) => clientId).filter(Boolean);
+    return {
+        managerEmail,
+        clientId: loans === 'open' ? { $in: borrowers } : { $nin: borrowers },
+    };
+};

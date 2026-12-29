@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { celebrate, Joi, Segments } from 'celebrate';
 import ClientController from '../../controllers/clients';
 import { authenticate } from '../../utils/passport';
+import { CLIENT_LOANS } from '../../utils/filters';
 import { validatePageQuery } from '../../utils/pagination';
 
 const router = Router();
@@ -13,7 +14,7 @@ router.get('/:id', ClientController.getClient);
 
 router.get(
     '/manager/email',
-    validatePageQuery,
+    validatePageQuery({ loans: CLIENT_LOANS }),
     ClientController.getClientByManager
 );
 

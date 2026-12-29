@@ -1,6 +1,7 @@
 import Clients from '../models/Clients';
 import shortid from 'shortid';
 import { saveClientChanges } from '../utils/borrowers';
+import { filterClients } from '../utils/filters';
 import { findPage } from '../utils/pagination';
 
 const SEARCH_FIELDS = [
@@ -45,7 +46,7 @@ class ClientController {
             return res.json(
                 await findPage(
                     Clients,
-                    { managerEmail },
+                    await filterClients(managerEmail, req.query),
                     req.query,
                     SEARCH_FIELDS
                 )

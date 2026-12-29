@@ -32,6 +32,7 @@ Clients, loans and a loan's payments can be fetched one page at a time, newest f
 
 - The answer is `{ items, total }`. `limit` is 10 by default and 100 at most
 - `search` works for clients and loans, and finds records that contain every word
+- Loans can be filtered by `status` (`open`, `late` or `cleared`) and `currency`, and clients by `loans` (`open` or `none`)
 - Without a `page`, the whole list is sent
 
 ## Author

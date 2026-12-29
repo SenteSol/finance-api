@@ -3,6 +3,7 @@ import { celebrate, Joi, Segments } from 'celebrate';
 import FinanceController from '../../controllers/finance';
 import { CURRENCIES } from '../../utils/loans';
 import { authenticate } from '../../utils/passport';
+import { LOAN_STATUSES } from '../../utils/filters';
 import { validatePageQuery } from '../../utils/pagination';
 import { FREQUENCY_DAYS } from '../../utils/repayments';
 
@@ -26,7 +27,7 @@ router.get('/:id', FinanceController.getLoan);
 
 router.get(
     '/manager/email',
-    validatePageQuery,
+    validatePageQuery({ status: LOAN_STATUSES, currency: CURRENCIES }),
     FinanceController.getLoansByManager
 );
 
