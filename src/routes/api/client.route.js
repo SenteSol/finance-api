@@ -2,16 +2,15 @@ import { Router } from 'express';
 import { celebrate, Joi, Segments } from 'celebrate';
 import ClientController from '../../controllers/clients';
 import { authenticate } from '../../utils/passport';
-import { asyncHandler } from '../../utils/handlers';
 
 const router = Router();
 router.use(authenticate);
 
-router.get('/', asyncHandler(ClientController.getAllClients));
+router.get('/', ClientController.getAllClients);
 
-router.get('/:id', asyncHandler(ClientController.getClient));
+router.get('/:id', ClientController.getClient);
 
-router.get('/manager/email', asyncHandler(ClientController.getClientByManager));
+router.get('/manager/email', ClientController.getClientByManager);
 
 router.post(
     '/',
@@ -25,7 +24,7 @@ router.post(
             clientContactNumber: Joi.string().required(),
         }),
     }),
-    asyncHandler(ClientController.addClient)
+    ClientController.addClient
 );
 
 router.put(
@@ -40,9 +39,9 @@ router.put(
             clientContactNumber: Joi.string(),
         }),
     }),
-    asyncHandler(ClientController.updateClient)
+    ClientController.updateClient
 );
 
-router.delete('/:id', asyncHandler(ClientController.deleteClient));
+router.delete('/:id', ClientController.deleteClient);
 
 export default router;

@@ -120,7 +120,7 @@ class PaymentsController {
                 message: 'This payment does not exist',
             });
         }
-        await payment.remove();
+        await payment.deleteOne();
         return res.status(204).json({});
     }
 }

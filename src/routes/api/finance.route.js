@@ -3,16 +3,15 @@ import { celebrate, Joi, Segments } from 'celebrate';
 import FinanceController from '../../controllers/finance';
 import { CURRENCIES } from '../../utils/loans';
 import { authenticate } from '../../utils/passport';
-import { asyncHandler } from '../../utils/handlers';
 
 const router = Router();
 router.use(authenticate);
 
-router.get('/', asyncHandler(FinanceController.getAllLoans));
+router.get('/', FinanceController.getAllLoans);
 
-router.get('/:id', asyncHandler(FinanceController.getLoan));
+router.get('/:id', FinanceController.getLoan);
 
-router.get('/manager/email', asyncHandler(FinanceController.getLoansByManager));
+router.get('/manager/email', FinanceController.getLoansByManager);
 
 router.post(
     '/',
@@ -29,7 +28,7 @@ router.post(
             comment: Joi.string().allow(''),
         }),
     }),
-    asyncHandler(FinanceController.addLoan)
+    FinanceController.addLoan
 );
 
 router.put(
@@ -46,9 +45,9 @@ router.put(
             comment: Joi.string().allow(''),
         }),
     }),
-    asyncHandler(FinanceController.updateLoan)
+    FinanceController.updateLoan
 );
 
-router.delete('/:id', asyncHandler(FinanceController.deleteLoan));
+router.delete('/:id', FinanceController.deleteLoan);
 
 export default router;

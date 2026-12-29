@@ -3,7 +3,7 @@ import cors from 'cors';
 import { errors } from 'celebrate';
 import connectToDatabase from './db/mongoose';
 import { applyPassportStrategy } from './utils/passport';
-import { errorHandler } from './utils/handlers';
+import { errorHandler } from './utils/error-handler';
 import { runCron } from './utils/cron-job';
 import router from './routes';
 
