@@ -23,8 +23,8 @@ export const currencyOf = (formatted) => {
     return 'EUR';
 };
 
-export const completedPeriods = (since) => {
-    const days = dayjs().startOf('day').diff(dayjs(since), 'day');
+export const completedPeriods = (since, until = dayjs()) => {
+    const days = dayjs(until).startOf('day').diff(dayjs(since), 'day');
     return Math.max(0, Math.floor(days / PERIOD_DAYS));
 };
 
@@ -35,6 +35,75 @@ export const addPeriods = (date, periods) =>
 
 export const calculateInterest = (periods, principal, rate) =>
     periods * principal * (rate / 100);
+
+const principalOf = ({ pendingPrinciple, amount }) =>
+    parseAmount(pendingPrinciple || amount);
+
+// The changes that charge an open loan for the periods it completed by `until`,
+// or null when nothing is due.
+export const chargeInterest = (loan, until) => {
+    const { amount, totalOwed, interestAmount, dateUpdated } = loan;
+    const periods = completedPeriods(dateUpdated, until);
+    if (periods === 0 || parseAmount(totalOwed) === 0) return null;
+
+    const currency = currencyOf(amount);
+    const interest = calculateInterest(
+        periods,
+        principalOf(loan),
+        parseFloat(loan.rate)
+    );
+    return {
+        totalOwed: getCurrencyPrice(
+            currency,
+            parseAmount(totalOwed) + interest
+        ),
+        interestAmount: getCurrencyPrice(
+            currency,
+            parseAmount(interestAmount) + interest
+        ),
+        months: loan.months + periods,
+        dateUpdated: addPeriods(dateUpdated, periods),
+    };
+};
+
+// A payment covers unpaid interest first, then the principal
+export const applyPayment = (loan, paid) => {
+    const currency = currencyOf(loan.amount);
+    const principal = principalOf(loan);
+    const totalOwed = getCurrencyPrice(
+        currency,
+        parseAmount(loan.totalOwed) - paid
+    );
+    const principalLeft = Math.min(principal, parseAmount(totalOwed));
+    return {
+        totalOwed,
+        pendingPrinciple: getCurrencyPrice(currency, principalLeft),
+        principalPaid: getCurrencyPrice(currency, principal - principalLeft),
+    };
+};
+
+// Payments saved before `principalPaid` existed took everything below the
+// amount lent off the principal.
+const principalPaidBy = (payment, lent) =>
+    payment.principalPaid
+        ? parseAmount(payment.principalPaid)
+        : Math.min(lent, parseAmount(payment.previousPendingAmount)) -
+          Math.min(lent, parseAmount(payment.amountPending));
+
+export const reversePayment = (loan, payment) => {
+    const currency = currencyOf(loan.amount);
+    const lent = parseAmount(loan.amount);
+    const totalOwed =
+        parseAmount(loan.totalOwed) + parseAmount(payment.amountPaid);
+    const principal = principalOf(loan) + principalPaidBy(payment, lent);
+    return {
+        totalOwed: getCurrencyPrice(currency, totalOwed),
+        pendingPrinciple: getCurrencyPrice(
+            currency,
+            Math.min(principal, lent, totalOwed)
+        ),
+    };
+};
 
 // The stored figures for a loan, worked out from the day it was disbursed.
 export const buildLoanTerms = ({

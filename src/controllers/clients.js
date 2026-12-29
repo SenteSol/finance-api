@@ -1,5 +1,6 @@
 import Clients from '../models/Clients';
 import shortid from 'shortid';
+import { saveClientChanges } from '../utils/borrowers';
 
 class ClientController {
     static async getAllClients(req, res) {
@@ -46,7 +47,10 @@ class ClientController {
             clientContactEmail,
             clientContactNumber,
         } = req.body;
-        const existingClient = await Clients.findOne({ clientContactEmail });
+        const existingClient = await Clients.findOne({
+            clientContactEmail,
+            managerEmail,
+        });
         if (existingClient) {
             return res.status(400).json({
                 message: `The email: ${clientContactEmail} has been registered, please use a different email or confirm it is a new client`,
@@ -82,7 +86,7 @@ class ClientController {
             });
         }
 
-        await client.set(req.body).save();
+        await saveClientChanges(client, req.body);
         return res.status(201).json({
             checkExistingClient: client,
             message: 'You have  updated the client',

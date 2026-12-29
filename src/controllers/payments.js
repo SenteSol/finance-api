@@ -2,20 +2,45 @@ import Payments from '../models/Payments';
 import shortid from 'shortid';
 import Finance from '../models/Finance';
 import {
+    applyPayment,
+    chargeInterest,
     currencyOf,
-    DATE_FORMAT,
-    getCurrencyPrice,
     parseAmount,
+    reversePayment,
 } from '../utils/loans';
+import { updateIfUnchanged } from '../utils/loan-updates';
 import dayjs from 'dayjs';
 
 // Payments don't store their manager, so ownership comes from the loan
 const findOwnLoan = (req, loanId) =>
     Finance.findOne({ loanId, managerEmail: req.user.email });
 
-const findOwnPayment = async (req, paymentId) => {
+const findLoanOfPayment = async (req, paymentId) => {
     const payment = await Payments.findOne({ paymentId });
-    return payment && (await findOwnLoan(req, payment.loanId)) ? payment : null;
+    return payment && findOwnLoan(req, payment.loanId);
+};
+
+// Interest is never charged ahead of time, even if a payment is dated ahead
+const upToToday = (date) =>
+    dayjs(date).isAfter(dayjs()) ? dayjs() : dayjs(date);
+
+const CLOSED_COMMENT = 'Loan closed';
+
+const loanChanged = (res) =>
+    res.status(409).json({
+        message: 'This loan has just changed, please try again',
+    });
+
+// Updates the loan, undoing the change to its payment if that doesn't work out,
+// so that the balance always matches the payments.
+const updateLoanOrUndo = async (loan, changes, undo) => {
+    let isUpdated = false;
+    try {
+        isUpdated = await updateIfUnchanged(loan, changes);
+    } finally {
+        if (!isUpdated) await undo();
+    }
+    return isUpdated;
 };
 
 class PaymentsController {
@@ -47,7 +72,8 @@ class PaymentsController {
     }
     static async getPayment(req, res) {
         const { paymentId } = req.params;
-        const payment = await findOwnPayment(req, paymentId);
+        const loan = await findLoanOfPayment(req, paymentId);
+        const payment = loan && (await Payments.findOne({ paymentId }));
         if (!payment) {
             return res.status(200).json({
                 message: 'This payment does not exist',
@@ -58,7 +84,11 @@ class PaymentsController {
     static async makeLoanPayment(req, res) {
         const { loanId } = req.params;
         const { amount, comment, datePaid, currency } = req.body;
-        const paymentId = shortid.generate();
+        if (!dayjs(datePaid).isValid()) {
+            return res.status(400).json({
+                message: 'Invalid date, please check the provided date',
+            });
+        }
         const loan = await findOwnLoan(req, loanId);
         if (!loan) {
             return res.status(200).json({
@@ -73,38 +103,42 @@ class PaymentsController {
             });
         }
 
-        const totalOwed = parseAmount(loan.totalOwed);
-        const loanAmount = parseAmount(loan.amount);
-        if (amount > totalOwed) {
+        // Interest that fell due by the day of the payment comes first
+        const charge = chargeInterest(loan, upToToday(datePaid));
+        const current = { ...loan.toObject(), ...charge };
+        const maximum = parseAmount(current.totalOwed);
+        if (amount > maximum) {
             return res.status(400).json({
-                message: `You cannot pay more than is owed, maximum payment is ${totalOwed}`,
+                message: `You cannot pay more than is owed, maximum payment is ${maximum}`,
             });
         }
 
-        const amountPending = totalOwed - amount;
-        const convertedAmount = getCurrencyPrice(loanCurrency, amountPending);
-
+        const { principalPaid, ...balance } = applyPayment(current, amount);
+        const isCleared = parseAmount(balance.totalOwed) === 0;
         const newPayment = new Payments({
-            loanId: loan.loanId,
-            paymentId,
+            loanId,
+            paymentId: shortid.generate(),
             amountPaid: amount,
+            principalPaid,
             comment,
             datePaid,
-            previousPendingAmount: loan.totalOwed,
-            amountPending: convertedAmount,
+            previousPendingAmount: current.totalOwed,
+            amountPending: balance.totalOwed,
         });
-
-        loan.set({
-            totalOwed: convertedAmount,
-            pendingPrinciple:
-                amountPending < loanAmount ? convertedAmount : loan.amount,
-            comment: amountPending === 0 ? 'Loan closed' : loan.comment,
-            dateCleared: amountPending === 0 ? datePaid : undefined,
-            dateUpdated: dayjs().format(DATE_FORMAT),
-        });
-
         await newPayment.save();
-        await loan.save();
+
+        const changes = {
+            ...charge,
+            ...balance,
+            ...(isCleared && {
+                comment: CLOSED_COMMENT,
+                dateCleared: datePaid,
+            }),
+        };
+        const isUpdated = await updateLoanOrUndo(loan, changes, () =>
+            newPayment.deleteOne()
+        );
+        if (!isUpdated) return loanChanged(res);
 
         res.status(201).json({
             newPayment,
@@ -114,13 +148,25 @@ class PaymentsController {
 
     static async deletePayment(req, res) {
         const { id } = req.params;
-        const payment = await findOwnPayment(req, id);
+        const loan = await findLoanOfPayment(req, id);
+        // Only one request can remove a payment, so it is given back only once
+        const payment =
+            loan && (await Payments.findOneAndDelete({ paymentId: id }));
         if (!payment) {
             return res.status(200).json({
                 message: 'This payment does not exist',
             });
         }
-        await payment.deleteOne();
+
+        const changes = {
+            ...reversePayment(loan, payment),
+            dateCleared: undefined,
+            comment: loan.comment === CLOSED_COMMENT ? undefined : loan.comment,
+        };
+        const isUpdated = await updateLoanOrUndo(loan, changes, () =>
+            Payments.create(payment.toObject())
+        );
+        if (!isUpdated) return loanChanged(res);
         return res.status(204).json({});
     }
 }
