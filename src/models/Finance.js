@@ -1,6 +1,33 @@
 import mongoose from 'mongoose';
 const Schema = mongoose.Schema;
 
+const RepaymentPlanSchema = new Schema(
+    {
+        instalments: {
+            type: Number,
+            required: true,
+        },
+        frequency: {
+            type: String,
+            required: true,
+        },
+        startDate: {
+            type: String,
+            required: true,
+        },
+        // What was left to pay back when the plan started
+        principal: {
+            type: String,
+            required: true,
+        },
+        interest: {
+            type: String,
+            required: true,
+        },
+    },
+    { _id: false }
+);
+
 //Create Schema
 const FinanceSchema = new Schema({
     loanId: {
@@ -59,6 +86,10 @@ const FinanceSchema = new Schema({
     dateUpdated: {
         type: String,
         required: true,
+    },
+    repaymentPlan: {
+        type: RepaymentPlanSchema,
+        required: false,
     },
 });
 

@@ -4,6 +4,13 @@ import Payments from '../models/Payments';
 import { buildLoanTerms, currencyOf, parseAmount } from '../utils/loans';
 import { resolveBorrower, withClientIds } from '../utils/borrowers';
 import { findPage } from '../utils/pagination';
+import {
+    buildPlan,
+    buildSchedule,
+    canStartOn,
+    coversWholeLoan,
+    summariseRepayment,
+} from '../utils/repayments';
 import dayjs from 'dayjs';
 
 const SEARCH_FIELDS = ['client', 'comment', 'amount', 'dateDisbursed'];
@@ -20,6 +27,13 @@ const unknownClient = (res) =>
         message: 'This client does not exist',
     });
 
+// Loans as they are sent, with what is worked out rather than stored
+const presentLoans = async (loans, managerEmail) =>
+    (await withClientIds(loans, managerEmail)).map((loan) => ({
+        ...loan.toObject(),
+        ...summariseRepayment(loan),
+    }));
+
 class FinanceController {
     static async getAllLoans(req, res) {
         const loans = await Finance.find({
@@ -30,25 +44,27 @@ class FinanceController {
                 message: 'There are no loans disbursed',
             });
         }
-        res.json(await withClientIds(loans, req.user.email));
+        res.json(await presentLoans(loans, req.user.email));
     }
 
     static async getLoansByManager(req, res) {
         const { email: managerEmail } = req.user;
         if (req.query.page) {
-            const loanPage = await findPage(
+            const { items, total } = await findPage(
                 Finance,
                 { managerEmail },
                 req.query,
                 SEARCH_FIELDS
             );
-            await withClientIds(loanPage.items, managerEmail);
-            return res.json(loanPage);
+            return res.json({
+                items: await presentLoans(items, managerEmail),
+                total,
+            });
         }
         const loans = await Finance.find({ managerEmail }).sort({
             _id: -1,
         });
-        res.json(await withClientIds(loans, managerEmail));
+        res.json(await presentLoans(loans, managerEmail));
     }
 
     static async getLoan(req, res) {
@@ -62,14 +78,24 @@ class FinanceController {
                 message: 'There are no loans disbursed with this id',
             });
         }
-        await withClientIds([loan], req.user.email);
-        res.json(loan);
+        const [presented] = await presentLoans([loan], req.user.email);
+        res.json({ ...presented, schedule: buildSchedule(loan) });
     }
 
     static async addLoan(req, res) {
         const { email: managerEmail } = req.user;
-        const { amount, rate, dateDisbursed, currency, comment } = req.body;
+        const {
+            amount,
+            rate,
+            dateDisbursed,
+            currency,
+            comment,
+            repaymentPlan,
+        } = req.body;
         if (!isPastDate(dateDisbursed)) return invalidDate(res);
+        if (!canStartOn(repaymentPlan?.startDate, dateDisbursed)) {
+            return invalidDate(res);
+        }
         const borrower = await resolveBorrower(managerEmail, req.body);
         if (!borrower) return unknownClient(res);
 
@@ -81,6 +107,10 @@ class FinanceController {
             ...buildLoanTerms({ amount, rate, currency, dateDisbursed }),
         });
 
+        if (repaymentPlan) {
+            newLoan.repaymentPlan = buildPlan(newLoan, repaymentPlan);
+        }
+
         const loan = await newLoan.save();
         res.status(201).json({
             loan,
@@ -89,7 +119,7 @@ class FinanceController {
     }
 
     static async updateLoan(req, res) {
-        const { client, clientId, comment, ...terms } = req.body;
+        const { client, clientId, comment, repaymentPlan, ...terms } = req.body;
         const { id } = req.params;
         const loan = await Finance.findOne({
             loanId: id,
@@ -110,6 +140,7 @@ class FinanceController {
             loan.set(borrower);
         }
         loan.comment = comment ?? loan.comment;
+        const planFollowsLoan = coversWholeLoan(loan);
         if (Object.keys(terms).length > 0) {
             const payments = await Payments.find({ loanId: id });
             const currency = currencyOf(loan.amount);
@@ -137,6 +168,16 @@ class FinanceController {
                 })
             );
             if (parseAmount(loan.totalOwed) > 0) loan.dateCleared = undefined;
+        }
+
+        if (!canStartOn(repaymentPlan?.startDate, loan.dateDisbursed)) {
+            return invalidDate(res);
+        }
+        if (repaymentPlan) {
+            loan.repaymentPlan = buildPlan(loan, repaymentPlan);
+        } else if (planFollowsLoan) {
+            const { instalments, frequency } = loan.repaymentPlan;
+            loan.repaymentPlan = buildPlan(loan, { instalments, frequency });
         }
 
         await loan.save();

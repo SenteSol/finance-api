@@ -36,7 +36,7 @@ export const addPeriods = (date, periods) =>
 export const calculateInterest = (periods, principal, rate) =>
     periods * principal * (rate / 100);
 
-const principalOf = ({ pendingPrinciple, amount }) =>
+export const principalOf = ({ pendingPrinciple, amount }) =>
     parseAmount(pendingPrinciple || amount);
 
 // The changes that charge an open loan for the periods it completed by `until`,

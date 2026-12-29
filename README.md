@@ -20,6 +20,11 @@ A simple application that lets one track the loans given out to their clients
 - Payments cover unpaid interest first, then the principal
 - Deleting a payment puts the money back on the loan. Interest already charged since that payment is not recalculated
 
+## How repayment plans work
+- A plan is optional: a number of repayments, every 7 days (`weekly`) or every 30 days (`monthly`, to match the interest)
+- It covers the whole loan when it starts the day the loan was given. A plan added later covers what is left, with unpaid interest due first
+- The due date, schedule and what is late are worked out whenever a loan is fetched. Setting a plan never changes the balance
+
 ## Lists
 Clients, loans and a loan's payments can be fetched one page at a time, newest first:
 
