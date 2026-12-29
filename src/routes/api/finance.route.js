@@ -23,6 +23,8 @@ router.use(authenticate);
 
 router.get('/', FinanceController.getAllLoans);
 
+router.get('/summary', FinanceController.getSummary);
+
 router.get('/:id', FinanceController.getLoan);
 
 router.get(

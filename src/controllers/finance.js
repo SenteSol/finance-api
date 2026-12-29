@@ -2,15 +2,16 @@ import Finance from '../models/Finance';
 import shortid from 'shortid';
 import Payments from '../models/Payments';
 import { buildLoanTerms, currencyOf, parseAmount } from '../utils/loans';
-import { resolveBorrower, withClientIds } from '../utils/borrowers';
+import { resolveBorrower } from '../utils/borrowers';
 import { filterLoans } from '../utils/filters';
+import { summariseLoans } from '../utils/loan-summary';
 import { findPage } from '../utils/pagination';
+import { presentLoans } from '../utils/present-loans';
 import {
     buildPlan,
     buildSchedule,
     canStartOn,
     coversWholeLoan,
-    summariseRepayment,
 } from '../utils/repayments';
 import dayjs from 'dayjs';
 
@@ -27,13 +28,6 @@ const unknownClient = (res) =>
     res.status(400).json({
         message: 'This client does not exist',
     });
-
-// Loans as they are sent, with what is worked out rather than stored
-const presentLoans = async (loans, managerEmail) =>
-    (await withClientIds(loans, managerEmail)).map((loan) => ({
-        ...loan.toObject(),
-        ...summariseRepayment(loan),
-    }));
 
 class FinanceController {
     static async getAllLoans(req, res) {
@@ -66,6 +60,10 @@ class FinanceController {
             _id: -1,
         });
         res.json(await presentLoans(loans, managerEmail));
+    }
+
+    static async getSummary(req, res) {
+        res.json(await summariseLoans(req.user.email));
     }
 
     static async getLoan(req, res) {
