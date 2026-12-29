@@ -3,7 +3,10 @@ import shortid from 'shortid';
 import Payments from '../models/Payments';
 import { buildLoanTerms, currencyOf, parseAmount } from '../utils/loans';
 import { resolveBorrower, withClientIds } from '../utils/borrowers';
+import { findPage } from '../utils/pagination';
 import dayjs from 'dayjs';
+
+const SEARCH_FIELDS = ['client', 'comment', 'amount', 'dateDisbursed'];
 
 const isPastDate = (date) => dayjs(date).isBefore(dayjs());
 
@@ -32,6 +35,16 @@ class FinanceController {
 
     static async getLoansByManager(req, res) {
         const { email: managerEmail } = req.user;
+        if (req.query.page) {
+            const loanPage = await findPage(
+                Finance,
+                { managerEmail },
+                req.query,
+                SEARCH_FIELDS
+            );
+            await withClientIds(loanPage.items, managerEmail);
+            return res.json(loanPage);
+        }
         const loans = await Finance.find({ managerEmail }).sort({
             _id: -1,
         });

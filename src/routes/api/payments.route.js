@@ -3,13 +3,18 @@ import { celebrate, Joi, Segments } from 'celebrate';
 import PaymentsController from '../../controllers/payments';
 import { CURRENCIES } from '../../utils/loans';
 import { authenticate } from '../../utils/passport';
+import { validatePageQuery } from '../../utils/pagination';
 
 const router = Router();
 router.use(authenticate);
 
 router.get('/', PaymentsController.getAllPayments);
 
-router.get('/loans/:loanId', PaymentsController.getPaymentByLoanId);
+router.get(
+    '/loans/:loanId',
+    validatePageQuery,
+    PaymentsController.getPaymentByLoanId
+);
 
 router.get('/:paymentId', PaymentsController.getPayment);
 

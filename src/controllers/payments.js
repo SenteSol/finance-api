@@ -9,6 +9,7 @@ import {
     reversePayment,
 } from '../utils/loans';
 import { updateIfUnchanged } from '../utils/loan-updates';
+import { findPage } from '../utils/pagination';
 import dayjs from 'dayjs';
 
 // Payments don't store their manager, so ownership comes from the loan
@@ -60,7 +61,15 @@ class PaymentsController {
     }
     static async getPaymentByLoanId(req, res) {
         const { loanId } = req.params;
-        const loanPayments = (await findOwnLoan(req, loanId))
+        const loan = await findOwnLoan(req, loanId);
+        if (req.query.page) {
+            return res.json(
+                loan
+                    ? await findPage(Payments, { loanId }, req.query)
+                    : { items: [], total: 0 }
+            );
+        }
+        const loanPayments = loan
             ? await Payments.find({ loanId }).sort({ _id: -1 })
             : [];
         if (loanPayments.length === 0) {

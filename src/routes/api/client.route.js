@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { celebrate, Joi, Segments } from 'celebrate';
 import ClientController from '../../controllers/clients';
 import { authenticate } from '../../utils/passport';
+import { validatePageQuery } from '../../utils/pagination';
 
 const router = Router();
 router.use(authenticate);
@@ -10,7 +11,11 @@ router.get('/', ClientController.getAllClients);
 
 router.get('/:id', ClientController.getClient);
 
-router.get('/manager/email', ClientController.getClientByManager);
+router.get(
+    '/manager/email',
+    validatePageQuery,
+    ClientController.getClientByManager
+);
 
 router.post(
     '/',

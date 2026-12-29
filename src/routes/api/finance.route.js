@@ -3,6 +3,7 @@ import { celebrate, Joi, Segments } from 'celebrate';
 import FinanceController from '../../controllers/finance';
 import { CURRENCIES } from '../../utils/loans';
 import { authenticate } from '../../utils/passport';
+import { validatePageQuery } from '../../utils/pagination';
 
 const router = Router();
 router.use(authenticate);
@@ -11,7 +12,11 @@ router.get('/', FinanceController.getAllLoans);
 
 router.get('/:id', FinanceController.getLoan);
 
-router.get('/manager/email', FinanceController.getLoansByManager);
+router.get(
+    '/manager/email',
+    validatePageQuery,
+    FinanceController.getLoansByManager
+);
 
 router.post(
     '/',

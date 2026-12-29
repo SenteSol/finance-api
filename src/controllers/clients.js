@@ -1,6 +1,16 @@
 import Clients from '../models/Clients';
 import shortid from 'shortid';
 import { saveClientChanges } from '../utils/borrowers';
+import { findPage } from '../utils/pagination';
+
+const SEARCH_FIELDS = [
+    'clientName',
+    'clientContactEmail',
+    'clientContactNumber',
+    'address',
+    'city',
+    'country',
+];
 
 class ClientController {
     static async getAllClients(req, res) {
@@ -31,6 +41,16 @@ class ClientController {
 
     static async getClientByManager(req, res) {
         const { email: managerEmail } = req.user;
+        if (req.query.page) {
+            return res.json(
+                await findPage(
+                    Clients,
+                    { managerEmail },
+                    req.query,
+                    SEARCH_FIELDS
+                )
+            );
+        }
         const clients = await Clients.find({ managerEmail }).sort({
             _id: -1,
         });
