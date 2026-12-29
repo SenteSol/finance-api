@@ -8,7 +8,7 @@ export const CLIENT_LOANS = ['open', 'none'];
 // Amounts are stored as text, such as "UGX 0.00"
 const NOTHING = /^\D*0(\.0+)?$/;
 
-const IS_OPEN = { dateCleared: null, totalOwed: { $not: NOTHING } };
+export const IS_OPEN = { dateCleared: null, totalOwed: { $not: NOTHING } };
 
 const CURRENCY_FILTERS = {
     USD: { amount: /\$/ },
@@ -17,22 +17,21 @@ const CURRENCY_FILTERS = {
 };
 
 // How late a loan is depends on today, so it can't be looked up directly
-const findLateIds = async (managerEmail) => {
+export const findLateLoans = async (managerEmail) => {
     const loans = await Finance.find({
         managerEmail,
         ...IS_OPEN,
         repaymentPlan: { $ne: null },
     });
-    return loans
-        .filter((loan) => summariseRepayment(loan).daysLate > 0)
-        .map(({ _id }) => _id);
+    return loans.filter((loan) => summariseRepayment(loan).daysLate > 0);
 };
 
 const byStatus = async (managerEmail, status) => {
     if (status === 'open') return IS_OPEN;
     if (status === 'cleared') return { $nor: [IS_OPEN] };
     if (status === 'late') {
-        return { _id: { $in: await findLateIds(managerEmail) } };
+        const loans = await findLateLoans(managerEmail);
+        return { _id: { $in: loans.map(({ _id }) => _id) } };
     }
     return {};
 };
