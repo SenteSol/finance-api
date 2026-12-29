@@ -4,6 +4,18 @@ import FinanceController from '../../controllers/finance';
 import { CURRENCIES } from '../../utils/loans';
 import { authenticate } from '../../utils/passport';
 import { validatePageQuery } from '../../utils/pagination';
+import { FREQUENCY_DAYS } from '../../utils/repayments';
+
+// Ten years of weekly repayments
+const MAX_INSTALMENTS = 520;
+
+const repaymentPlan = Joi.object().keys({
+    instalments: Joi.number().integer().min(1).max(MAX_INSTALMENTS).required(),
+    frequency: Joi.string()
+        .valid(...Object.keys(FREQUENCY_DAYS))
+        .required(),
+    startDate: Joi.string().isoDate().raw(),
+});
 
 const router = Router();
 router.use(authenticate);
@@ -33,6 +45,7 @@ router.post(
                 rate: Joi.number().min(0).required(),
                 dateDisbursed: Joi.string().required(),
                 comment: Joi.string().allow(''),
+                repaymentPlan,
             })
             .or('client', 'clientId'),
     }),
@@ -52,6 +65,7 @@ router.put(
             rate: Joi.number().min(0),
             dateDisbursed: Joi.string(),
             comment: Joi.string().allow(''),
+            repaymentPlan,
         }),
     }),
     FinanceController.updateLoan
