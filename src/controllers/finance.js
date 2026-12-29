@@ -3,6 +3,7 @@ import shortid from 'shortid';
 import Payments from '../models/Payments';
 import { buildLoanTerms, currencyOf, parseAmount } from '../utils/loans';
 import { resolveBorrower, withClientIds } from '../utils/borrowers';
+import { filterLoans } from '../utils/filters';
 import { findPage } from '../utils/pagination';
 import {
     buildPlan,
@@ -52,7 +53,7 @@ class FinanceController {
         if (req.query.page) {
             const { items, total } = await findPage(
                 Finance,
-                { managerEmail },
+                await filterLoans(managerEmail, req.query),
                 req.query,
                 SEARCH_FIELDS
             );

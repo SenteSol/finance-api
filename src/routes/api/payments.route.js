@@ -12,7 +12,7 @@ router.get('/', PaymentsController.getAllPayments);
 
 router.get(
     '/loans/:loanId',
-    validatePageQuery,
+    validatePageQuery(),
     PaymentsController.getPaymentByLoanId
 );
 

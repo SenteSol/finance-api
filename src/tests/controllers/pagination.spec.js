@@ -122,6 +122,90 @@ describe('Lists one page at a time', () => {
         expect(body.items[0].clientId).to.equal('client-12');
     });
 
+    describe('Filters', () => {
+        const names = async (url, query) => {
+            const { body } = await get(url, { page: 1, limit: 100, ...query });
+            expect(body.total).to.equal(body.items.length);
+            return body.items.map((item) => item.loanId ?? item.clientId);
+        };
+        const loans = (query) => names('finance/manager/email', query);
+        const clients = (query) => names('client/manager/email', query);
+        const plan = (startDate) => ({
+            instalments: 1,
+            frequency: 'monthly',
+            startDate,
+            principal: '$1,000.00',
+            interest: '$0.00',
+        });
+
+        beforeEach(async () => {
+            await Finance.deleteMany({ managerEmail });
+            await Finance.insertMany([
+                createLoan(1, { repaymentPlan: plan('2020-01-01') }),
+                createLoan(2, {
+                    comment: 'Sewing machines',
+                    repaymentPlan: plan('2999-01-01'),
+                }),
+                createLoan(3, {
+                    clientId: 'client-3',
+                    amount: 'UGX 5,000.00',
+                    totalOwed: 'UGX 0.50',
+                }),
+                createLoan(4, { amount: '€10.00', totalOwed: '€0.00' }),
+                createLoan(5, {
+                    dateCleared: '2026-02-01',
+                    totalOwed: '$0.00',
+                    repaymentPlan: plan('2020-01-01'),
+                }),
+            ]);
+        });
+
+        it('finds loans that are open, late or cleared', async () => {
+            expect(await loans({ status: 'open' })).to.deep.equal([
+                'loan-3',
+                'loan-2',
+                'loan-1',
+            ]);
+            expect(await loans({ status: 'late' })).to.deep.equal(['loan-1']);
+            expect(await loans({ status: 'cleared' })).to.deep.equal([
+                'loan-5',
+                'loan-4',
+            ]);
+        });
+
+        it('finds loans by currency, together with other filters', async () => {
+            expect(await loans({ currency: 'UGX' })).to.deep.equal(['loan-3']);
+            expect(await loans({ currency: 'EUR' })).to.deep.equal(['loan-4']);
+            expect(
+                await loans({
+                    currency: 'USD',
+                    status: 'open',
+                    search: 'sewing',
+                })
+            ).to.deep.equal(['loan-2']);
+        });
+
+        it('finds clients with and without open loans', async () => {
+            expect(await clients({ loans: 'open' })).to.deep.equal([
+                'client-3',
+                'client-2',
+                'client-1',
+            ]);
+            expect(await clients({ loans: 'none' })).to.have.length(9);
+        });
+
+        it('rejects filters it does not know', async () => {
+            for (const [url, query] of [
+                ['finance/manager/email', { page: 1, status: 'lost' }],
+                ['finance/manager/email', { page: 1, currency: 'GBP' }],
+                ['client/manager/email', { page: 1, loans: 'some' }],
+                ['client/manager/email', { page: 1, status: 'open' }],
+            ]) {
+                expect((await get(url, query)).status).to.equal(400);
+            }
+        });
+    });
+
     describe('Search', () => {
         const search = async (url, text) =>
             (await get(url, { page: 1, search: text })).body;

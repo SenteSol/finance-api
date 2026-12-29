@@ -2,16 +2,30 @@ import { celebrate, Joi, Segments } from 'celebrate';
 
 const MAX_LENGTH = 100;
 
-// Without a page, lists are sent whole
-export const validatePageQuery = celebrate({
-    [Segments.QUERY]: Joi.object()
-        .keys({
-            page: Joi.number().integer().min(1),
-            limit: Joi.number().integer().min(1).max(MAX_LENGTH).default(10),
-            search: Joi.string().trim().allow('').max(MAX_LENGTH),
-        })
-        .with('search', 'page'),
-});
+// Without a page, lists are sent whole. Some lists have filters of their own,
+// given as the values each one accepts.
+export const validatePageQuery = (filters = {}) => {
+    const filterKeys = Object.fromEntries(
+        Object.entries(filters).map(([name, values]) => [
+            name,
+            Joi.string().valid(...values),
+        ])
+    );
+    return celebrate({
+        [Segments.QUERY]: Joi.object()
+            .keys({
+                ...filterKeys,
+                page: Joi.number().integer().min(1),
+                limit: Joi.number()
+                    .integer()
+                    .min(1)
+                    .max(MAX_LENGTH)
+                    .default(10),
+                search: Joi.string().trim().allow('').max(MAX_LENGTH),
+            })
+            .with('search', 'page'),
+    });
+};
 
 const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -31,17 +45,17 @@ const matchWords = (search, fields) => {
 // One page of records, newest first, with how many there are in total
 export const findPage = async (
     Model,
-    owner,
+    filter,
     { page, limit, search },
     searchFields = []
 ) => {
-    const filter = { ...owner, ...matchWords(search, searchFields) };
+    const matches = { ...filter, ...matchWords(search, searchFields) };
     const [items, total] = await Promise.all([
-        Model.find(filter)
+        Model.find(matches)
             .sort({ _id: -1 })
             .skip((page - 1) * limit)
             .limit(limit),
-        Model.countDocuments(filter),
+        Model.countDocuments(matches),
     ]);
     return { items, total };
 };
