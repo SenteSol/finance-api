@@ -20,6 +20,15 @@ A simple application that lets one track the loans given out to their clients
 - Payments cover unpaid interest first, then the principal
 - Deleting a payment puts the money back on the loan. Interest already charged since that payment is not recalculated
 
+## Lists
+Clients, loans and a loan's payments can be fetched one page at a time, newest first:
+
+`GET /finance/manager/email?page=1&limit=10&search=acme`
+
+- The answer is `{ items, total }`. `limit` is 10 by default and 100 at most
+- `search` works for clients and loans, and finds records that contain every word
+- Without a `page`, the whole list is sent
+
 ## Author
 
 Paul Kayongo
