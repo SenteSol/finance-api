@@ -100,7 +100,7 @@ class ClientController {
                 message: `There are no clients with id: ${id}`,
             });
         }
-        await client.remove();
+        await client.deleteOne();
         return res.status(204).json({});
     }
 }

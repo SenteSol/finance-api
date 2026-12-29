@@ -3,8 +3,8 @@
 A simple application that lets one track the loans given out to their clients
 
 ## Pre-requisites
-- node version 18
-- MongoDB 5+
+- node version 24 (`nvm use`)
+- MongoDB 6+
 
 ## Setup
 - setup a `dev.env` and `test.env` in the config folder. follow the `.env.example` format

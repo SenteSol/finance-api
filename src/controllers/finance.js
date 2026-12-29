@@ -129,7 +129,7 @@ class FinanceController {
                 message: 'There are no loans disbursed with this id',
             });
         }
-        await loan.remove();
+        await loan.deleteOne();
         return res.status(204).json({});
     }
 }

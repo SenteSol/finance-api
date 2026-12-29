@@ -3,19 +3,15 @@ import { celebrate, Joi, Segments } from 'celebrate';
 import PaymentsController from '../../controllers/payments';
 import { CURRENCIES } from '../../utils/loans';
 import { authenticate } from '../../utils/passport';
-import { asyncHandler } from '../../utils/handlers';
 
 const router = Router();
 router.use(authenticate);
 
-router.get('/', asyncHandler(PaymentsController.getAllPayments));
+router.get('/', PaymentsController.getAllPayments);
 
-router.get(
-    '/loans/:loanId',
-    asyncHandler(PaymentsController.getPaymentByLoanId)
-);
+router.get('/loans/:loanId', PaymentsController.getPaymentByLoanId);
 
-router.get('/:paymentId', asyncHandler(PaymentsController.getPayment));
+router.get('/:paymentId', PaymentsController.getPayment);
 
 router.post(
     '/:loanId',
@@ -30,9 +26,9 @@ router.post(
             comment: Joi.string().allow(''),
         }),
     }),
-    asyncHandler(PaymentsController.makeLoanPayment)
+    PaymentsController.makeLoanPayment
 );
 
-router.delete('/:id', asyncHandler(PaymentsController.deletePayment));
+router.delete('/:id', PaymentsController.deletePayment);
 
 export default router;
