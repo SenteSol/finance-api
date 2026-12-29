@@ -1,7 +1,12 @@
 import Payments from '../models/Payments';
 import shortid from 'shortid';
 import Finance from '../models/Finance';
-import { convertCurrencyToInteger, getCurrencyPrice } from '../utils/loans';
+import {
+    currencyOf,
+    DATE_FORMAT,
+    getCurrencyPrice,
+    parseAmount,
+} from '../utils/loans';
 import dayjs from 'dayjs';
 
 class PaymentsController {
@@ -47,8 +52,15 @@ class PaymentsController {
             });
         }
 
-        const totalOwed = await convertCurrencyToInteger(loan.totalOwed);
-        const loanAmount = await convertCurrencyToInteger(loan.amount);
+        const loanCurrency = currencyOf(loan.amount);
+        if (currency !== loanCurrency) {
+            return res.status(400).json({
+                message: `This loan is in ${loanCurrency}, please pay in the same currency`,
+            });
+        }
+
+        const totalOwed = parseAmount(loan.totalOwed);
+        const loanAmount = parseAmount(loan.amount);
         if (amount > totalOwed) {
             return res.status(400).json({
                 message: `You cannot pay more than is owed, maximum payment is ${totalOwed}`,
@@ -56,7 +68,7 @@ class PaymentsController {
         }
 
         const amountPending = totalOwed - amount;
-        const convertedAmount = getCurrencyPrice(currency, amountPending);
+        const convertedAmount = getCurrencyPrice(loanCurrency, amountPending);
 
         const newPayment = new Payments({
             loanId: loan.loanId,
@@ -68,17 +80,17 @@ class PaymentsController {
             amountPending: convertedAmount,
         });
 
-        const newLoanAmount = {
+        loan.set({
             totalOwed: convertedAmount,
             pendingPrinciple:
                 amountPending < loanAmount ? convertedAmount : loan.amount,
             comment: amountPending === 0 ? 'Loan closed' : loan.comment,
-            dateUpdated: dayjs().format('YYYY-MM-DD'),
-        };
+            dateCleared: amountPending === 0 ? datePaid : undefined,
+            dateUpdated: dayjs().format(DATE_FORMAT),
+        });
 
-        await Object.assign(loan, newLoanAmount);
-        loan.save();
         await newPayment.save();
+        await loan.save();
 
         res.status(201).json({
             newPayment,

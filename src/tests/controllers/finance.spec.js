@@ -9,6 +9,7 @@ import { user1, user3 } from '../__mocks__/users';
 import {client1, client2} from "../__mocks__/clients";
 import {loan1} from "../__mocks__/loans";
 
+import dayjs from 'dayjs';
 const mongoose = require('mongoose');
 
 
@@ -72,6 +73,40 @@ describe('Test the loans feature', function() {
         const response = await BaseTest.put(`finance/${loanId}`).set('Authorization', `${access_token}`).send({currency: "eur"});
         expect(response.status).to.equal(201);
     });
-
+    it('Should save an edited comment without touching the balance', async () => {
+        await BaseTest.post(`payment/${loanId}`).set('Authorization', access_token).send({ amount: 400, datePaid: '2020-07-27', currency: 'usd' });
+        const before = await Finance.findOne({ loanId });
+        await BaseTest.put(`finance/${loanId}`).set('Authorization', access_token).send({ comment: 'Edited' });
+        const after = await Finance.findOne({ loanId });
+        expect(after.comment).to.equal('Edited');
+        expect(after.totalOwed).to.equal(before.totalOwed);
+        expect(after.pendingPrinciple).to.equal(before.pendingPrinciple);
+        expect(after.dateUpdated).to.equal(before.dateUpdated);
+    });
+    it('Should recalculate an edited loan and keep payments deducted', async () => {
+        const dateDisbursed = dayjs().subtract(65, 'day').format('YYYY-MM-DD');
+        await BaseTest.post(`payment/${loanId}`).set('Authorization', access_token).send({ amount: 400, datePaid: '2020-07-27', currency: 'usd' });
+        await BaseTest.put(`finance/${loanId}`).set('Authorization', access_token).send({ amount: 1000, rate: 10, dateDisbursed });
+        const loan = await Finance.findOne({ loanId });
+        expect(loan.amount).to.equal('$1,000.00');
+        expect(loan.months).to.equal(2);
+        expect(loan.interestAmount).to.equal('$200.00');
+        expect(loan.totalOwed).to.equal('$800.00');
+        expect(loan.pendingPrinciple).to.equal('$800.00');
+        expect(loan.dateUpdated).to.equal(dayjs().subtract(5, 'day').format('YYYY-MM-DD'));
+    });
+    it('Should reopen a cleared loan when an edit leaves money owed', async () => {
+        await Finance.updateOne({ loanId }, { dateCleared: '2020-08-01', totalOwed: '$0.00' });
+        await BaseTest.put(`finance/${loanId}`).set('Authorization', access_token).send({ amount: 1000 });
+        expect((await Finance.findOne({ loanId })).dateCleared).to.equal(undefined);
+    });
+    it('Should accept a loan with an empty comment', async () => {
+        const response = await BaseTest.post('finance').set('Authorization', access_token).send({ ...loan1, comment: '' });
+        expect(response.status).to.equal(201);
+    });
+    it('Should reject a loan disbursed in the future', async () => {
+        const dateDisbursed = dayjs().add(2, 'day').format('YYYY-MM-DD');
+        const response = await BaseTest.post('finance').set('Authorization', access_token).send({ ...loan1, dateDisbursed });
+        expect(response.status).to.equal(400);
+    });
 })
-

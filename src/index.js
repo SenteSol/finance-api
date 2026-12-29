@@ -13,11 +13,10 @@ const app = express();
 
 app.use(cors());
 const port = process.env.PORT || 8000;
-connectionString();
+const connected = connectionString();
 applyPassportStrategy(passport);
 app.use(bodyParser.urlencoded({ extended: false }));
 app.use(bodyParser.json());
-runCron();
 
 app.use(router);
 
@@ -31,6 +30,7 @@ app.use((req, res) => {
 app.use(errors());
 
 if (process.env.NODE_ENV !== 'test') {
+    connected.then(runCron);
     app.listen(port, () => {
         console.log(`Server running on port ${port}`);
     });

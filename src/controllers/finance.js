@@ -1,12 +1,16 @@
 import Finance from '../models/Finance';
 import shortid from 'shortid';
-import {
-    getCurrencyPrice,
-    calculateMonths,
-    calculateEarnings,
-} from '../utils/loans';
+import Payments from '../models/Payments';
+import { buildLoanTerms, currencyOf, parseAmount } from '../utils/loans';
 import dayjs from 'dayjs';
 import { decodeToken } from '../utils/decode-token';
+
+const isPastDate = (date) => dayjs(date).isBefore(dayjs());
+
+const invalidDate = (res) =>
+    res.status(400).json({
+        message: 'Invalid date, please check the provided date',
+    });
 
 class FinanceController {
     static async getAllLoans(req, res) {
@@ -44,44 +48,14 @@ class FinanceController {
         const managerEmail = decodedData.email;
         const { client, amount, rate, dateDisbursed, currency, comment } =
             req.body;
-        const loanId = shortid.generate();
-        const loanAmount = await getCurrencyPrice(currency, amount);
-        const interest = rate.toString() + '%';
-        const isBefore = dayjs(dateDisbursed).isBefore(dayjs(new Date()));
-        if (!isBefore) {
-            return res.status(400).json({
-                message: 'Invalid date, please check the provided date',
-            });
-        }
-        const getMonthsDifference = await calculateMonths(dateDisbursed);
-
-        if (getMonthsDifference < 0) {
-            return res.status(400).json({
-                message: 'Invalid month, please check the provided month',
-            });
-        }
-
-        const { interestEarned, totalEarned } = calculateEarnings(
-            getMonthsDifference,
-            amount,
-            rate
-        );
-        const totalInterest = await getCurrencyPrice(currency, interestEarned);
-        const amountPayable = await getCurrencyPrice(currency, totalEarned);
+        if (!isPastDate(dateDisbursed)) return invalidDate(res);
 
         const newLoan = new Finance({
-            loanId,
+            loanId: shortid.generate(),
             client,
             managerEmail,
-            amount: loanAmount,
-            pendingPrinciple: loanAmount,
-            rate: interest,
-            dateDisbursed,
-            months: getMonthsDifference,
-            interestAmount: totalInterest,
-            totalOwed: amountPayable,
             comment,
-            dateUpdated: dayjs().format('YYYY-MM-DD'),
+            ...buildLoanTerms({ amount, rate, currency, dateDisbursed }),
         });
 
         const loan = await newLoan.save();
@@ -92,8 +66,7 @@ class FinanceController {
     }
 
     static async updateLoan(req, res) {
-        const { client, amount, rate, dateDisbursed, currency, comment } =
-            req.body;
+        const { client, comment, ...terms } = req.body;
         const { id } = req.params;
         const loan = await Finance.findOne({ loanId: id });
         if (!loan) {
@@ -101,54 +74,43 @@ class FinanceController {
                 message: 'There are no loans disbursed with this id',
             });
         }
-        const loanAmount =
-            currency && amount
-                ? await getCurrencyPrice(currency, amount)
-                : undefined;
-        const interest = rate ? rate.toString() + '%' : undefined;
-        const isBefore = dateDisbursed
-            ? dayjs(dateDisbursed).isBefore(dayjs(new Date()))
-            : loan.dateDisbursed;
-        if (!isBefore) {
-            return res.status(400).json({
-                message: 'Invalid date, please check the provided date',
-            });
+        if (terms.dateDisbursed && !isPastDate(terms.dateDisbursed)) {
+            return invalidDate(res);
         }
-        const getMonthsDifference = dateDisbursed
-            ? await calculateMonths(dateDisbursed)
-            : undefined;
 
-        const { interestEarned, totalEarned } =
-            getMonthsDifference && amount && rate
-                ? calculateEarnings(getMonthsDifference, amount, rate)
-                : {
-                      interestEarned: undefined,
-                      totalEarned: undefined,
-                  };
-        const totalInterest =
-            currency && interestEarned
-                ? await getCurrencyPrice(currency, interestEarned)
-                : undefined;
-        const amountPayable =
-            currency && totalEarned
-                ? await getCurrencyPrice(currency, totalEarned)
-                : undefined;
-        if (loan) {
-            const newLoan = {
-                client: client ?? loan.client,
-                amount: loanAmount ?? loan.amount,
-                pendingPrinciple: loanAmount ?? loan.amount,
-                rate: interest ?? loan.rate,
-                dateDisbursed: dateDisbursed ?? loan.dateDisbursed,
-                months: getMonthsDifference ?? loan.months,
-                interestAmount: totalInterest ?? loan.interestAmount,
-                totalOwed: amountPayable ?? loan.totalOwed,
-                currency: currency ?? loan.currency,
-                comment: comment ?? loan.comment,
-                dateUpdated: dayjs().format('YYYY-MM-DD'),
-            };
-            return res.status(201).json({ message: newLoan });
+        loan.client = client ?? loan.client;
+        loan.comment = comment ?? loan.comment;
+        if (Object.keys(terms).length > 0) {
+            const payments = await Payments.find({ loanId: id });
+            const currency = currencyOf(loan.amount);
+            if (
+                payments.length > 0 &&
+                terms.currency &&
+                terms.currency !== currency
+            ) {
+                return res.status(400).json({
+                    message:
+                        'The currency cannot change once payments have been made',
+                });
+            }
+            loan.set(
+                buildLoanTerms({
+                    amount: parseAmount(loan.amount),
+                    rate: parseFloat(loan.rate),
+                    dateDisbursed: loan.dateDisbursed,
+                    currency,
+                    ...terms,
+                    totalPaid: payments.reduce(
+                        (sum, { amountPaid }) => sum + Number(amountPaid),
+                        0
+                    ),
+                })
+            );
+            if (parseAmount(loan.totalOwed) > 0) loan.dateCleared = undefined;
         }
+
+        await loan.save();
+        return res.status(201).json({ message: loan });
     }
 
     static async deleteLoan(req, res) {

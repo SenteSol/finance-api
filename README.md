@@ -3,7 +3,7 @@
 A simple application that lets one track the loans given out to their clients
 
 ## Pre-requisites
-- node version 16+
+- node version 18
 - MongoDB 5+
 
 ## Setup
@@ -12,6 +12,11 @@ A simple application that lets one track the loans given out to their clients
 - Run the app with the command `yarn dev`
 - App can be linted with `yarn lint`
 - Tests are run on `yarn test`
+
+## How interest works
+- Open loans are charged interest every 30 days, at the loan's own rate, on the pending principal
+- The job runs daily at 23:59 and once on startup, so runs missed while the server was down are caught up
+- A payment restarts the 30 days
 
 ## Author
 
