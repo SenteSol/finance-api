@@ -9,9 +9,23 @@ import {
 } from '../utils/loans';
 import dayjs from 'dayjs';
 
+// Payments don't store their manager, so ownership comes from the loan
+const findOwnLoan = (req, loanId) =>
+    Finance.findOne({ loanId, managerEmail: req.user.email });
+
+const findOwnPayment = async (req, paymentId) => {
+    const payment = await Payments.findOne({ paymentId });
+    return payment && (await findOwnLoan(req, payment.loanId)) ? payment : null;
+};
+
 class PaymentsController {
     static async getAllPayments(req, res) {
-        const payments = await Payments.find().sort({ createdAt: -1 });
+        const loanIds = await Finance.distinct('loanId', {
+            managerEmail: req.user.email,
+        });
+        const payments = await Payments.find({ loanId: { $in: loanIds } }).sort(
+            { _id: -1 }
+        );
         if (payments.length === 0) {
             return res.status(200).json({
                 message: 'There are no payments disbursed',
@@ -21,9 +35,9 @@ class PaymentsController {
     }
     static async getPaymentByLoanId(req, res) {
         const { loanId } = req.params;
-        const loanPayments = await Payments.find({ loanId }).sort({
-            createdAt: -1,
-        });
+        const loanPayments = (await findOwnLoan(req, loanId))
+            ? await Payments.find({ loanId }).sort({ _id: -1 })
+            : [];
         if (loanPayments.length === 0) {
             return res.status(200).json({
                 message: 'There are no payments for this loan',
@@ -33,8 +47,8 @@ class PaymentsController {
     }
     static async getPayment(req, res) {
         const { paymentId } = req.params;
-        const payment = await Payments.findOne({ paymentId });
-        if (payment.length === 0) {
+        const payment = await findOwnPayment(req, paymentId);
+        if (!payment) {
             return res.status(200).json({
                 message: 'This payment does not exist',
             });
@@ -45,7 +59,7 @@ class PaymentsController {
         const { loanId } = req.params;
         const { amount, comment, datePaid, currency } = req.body;
         const paymentId = shortid.generate();
-        const loan = await Finance.findOne({ loanId: loanId });
+        const loan = await findOwnLoan(req, loanId);
         if (!loan) {
             return res.status(200).json({
                 message: 'There are no loans disbursed with this id',
@@ -100,10 +114,10 @@ class PaymentsController {
 
     static async deletePayment(req, res) {
         const { id } = req.params;
-        const payment = await Payments.findOne({ paymentId: id });
+        const payment = await findOwnPayment(req, id);
         if (!payment) {
             return res.status(200).json({
-                message: 'There are no loans disbursed with this id',
+                message: 'This payment does not exist',
             });
         }
         await payment.remove();

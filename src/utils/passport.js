@@ -1,22 +1,21 @@
+import passport from 'passport';
 import { Strategy, ExtractJwt } from 'passport-jwt';
 import User from '../models/Users';
-const { JWT_SECRET } = process.env;
 
-const opts = {};
-opts.jwtFromRequest = ExtractJwt.fromAuthHeaderAsBearerToken();
-opts.secretOrKey = JWT_SECRET;
-
-export const applyPassportStrategy = (passport) => {
+export const applyPassportStrategy = () => {
+    const options = {
+        jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
+        secretOrKey: process.env.JWT_SECRET,
+    };
     passport.use(
-        new Strategy(opts, (jwt_payload, done) => {
-            const email = jwt_payload.email;
-            User.findOne({ email }, (err, user) => {
-                if (err) return done(err, false);
-                if (user) {
-                    return done(null, user);
-                }
-                return done(null, false);
-            });
+        new Strategy(options, async ({ email }, done) => {
+            try {
+                done(null, (await User.findOne({ email })) ?? false);
+            } catch (err) {
+                done(err, false);
+            }
         })
     );
 };
+
+export const authenticate = passport.authenticate('jwt', { session: false });

@@ -3,105 +3,55 @@ import bcrypt from 'bcryptjs';
 import User from '../models/Users';
 import shortid from 'shortid';
 
+const createToken = ({ firstName, lastName, email }) =>
+    'Bearer ' +
+    jwt.sign({ firstName, lastName, email }, process.env.JWT_SECRET, {
+        expiresIn: '7d',
+    });
+
 class UserController {
-    static async getUsers(req, res) {
-        const users = await User.find().sort({ createdAt: -1 });
-        if (users.length === 0) {
-            return res.status(200).json({
-                message: 'There are no users in the database',
-            });
-        }
-        res.json(users);
+    // There is no admin role, so a user can only see their own account
+    static getUsers(req, res) {
+        res.json([req.user]);
     }
 
     static async addUser(req, res) {
         const { firstName, lastName, email, password, confirmPassword } =
             req.body;
-        const keys = process.env;
 
         if (password !== confirmPassword) {
             return res.status(400).json({
                 message: 'Password and Confirm Password should be equal',
             });
         }
-        const user = await User.findOne({ email });
-        if (user) {
+        if (await User.findOne({ email })) {
             return res.status(400).json({ email: 'Email already exists' });
         }
-        const userId = shortid.generate();
-        const newUser = new User({
-            userId,
+        const user = await User.create({
+            userId: shortid.generate(),
             firstName,
             lastName,
             email,
-            password,
+            password: await bcrypt.hash(password, 8),
         });
-        bcrypt.genSalt(8, (err, salt) => {
-            bcrypt.hash(newUser.password, salt, (err, hash) => {
-                if (err) throw err;
-                newUser.password = hash;
-                newUser
-                    .save()
-                    .then((user) => {
-                        const payload = {
-                            firstName: user.firstName,
-                            lastName: user.lastName,
-                            email: user.email,
-                        };
-                        jwt.sign(
-                            payload,
-                            keys.JWT_SECRET,
-                            { expiresIn: 3600 },
-                            (err, token) => {
-                                res.status(201).json({
-                                    user,
-                                    success: true,
-                                    token: 'Bearer ' + token,
-                                    message:
-                                        'You have successfully registered a user',
-                                });
-                            }
-                        );
-                    })
-                    .catch((err) => console.log(err));
-            });
+        res.status(201).json({
+            user,
+            success: true,
+            token: createToken(user),
+            message: 'You have successfully registered a user',
         });
     }
 
     static async loginUser(req, res) {
-        const keys = process.env;
         const { email, password } = req.body;
         const user = await User.findOne({ email });
         if (!user) {
             return res.status(400).json({ message: 'User not found' });
         }
-
-        bcrypt.compare(password, user.password).then((isMatch) => {
-            if (isMatch) {
-                // User Matched
-
-                const payload = {
-                    firstName: user.firstName,
-                    lastName: user.lastName,
-                    email: user.email,
-                }; // Create JWT Payload
-
-                // Sign Token
-                jwt.sign(
-                    payload,
-                    keys.JWT_SECRET,
-                    { expiresIn: '7d' },
-                    (err, token) => {
-                        res.status(201).json({
-                            success: true,
-                            token: 'Bearer ' + token,
-                        });
-                    }
-                );
-            } else {
-                return res.status(400).json({ error: 'Incorrect Password' });
-            }
-        });
+        if (!(await bcrypt.compare(password, user.password))) {
+            return res.status(400).json({ error: 'Incorrect Password' });
+        }
+        res.status(201).json({ success: true, token: createToken(user) });
     }
 }
 

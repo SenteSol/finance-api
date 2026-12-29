@@ -2,7 +2,7 @@
 import cluster from 'cluster';
 import os from 'os';
 
-if (cluster.isMaster) {
+if (cluster.isPrimary) {
     const cpus = os.cpus().length;
 
     console.log(`Forking for ${cpus} CPUs`);

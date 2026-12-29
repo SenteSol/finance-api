@@ -1,22 +1,21 @@
-import '@babel/polyfill';
 import express from 'express';
-import bodyParser from 'body-parser';
-import passport from 'passport';
-import connectionString from './db/mongoose';
-import { applyPassportStrategy } from './utils/passport';
+import cors from 'cors';
 import { errors } from 'celebrate';
-const cors = require('cors');
-import router from './routes';
+import connectToDatabase from './db/mongoose';
+import { applyPassportStrategy } from './utils/passport';
+import { errorHandler } from './utils/handlers';
 import { runCron } from './utils/cron-job';
+import router from './routes';
 
 const app = express();
+const port = process.env.PORT || 8000;
+
+const connected = connectToDatabase();
+applyPassportStrategy();
 
 app.use(cors());
-const port = process.env.PORT || 8000;
-const connected = connectionString();
-applyPassportStrategy(passport);
-app.use(bodyParser.urlencoded({ extended: false }));
-app.use(bodyParser.json());
+app.use(express.urlencoded({ extended: false }));
+app.use(express.json());
 
 app.use(router);
 
@@ -28,6 +27,7 @@ app.use((req, res) => {
 });
 
 app.use(errors());
+app.use(errorHandler);
 
 if (process.env.NODE_ENV !== 'test') {
     connected.then(runCron);
