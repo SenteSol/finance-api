@@ -2,6 +2,7 @@ import Finance from '../models/Finance';
 import shortid from 'shortid';
 import Payments from '../models/Payments';
 import { buildLoanTerms, currencyOf, parseAmount } from '../utils/loans';
+import { resolveBorrower, withClientIds } from '../utils/borrowers';
 import dayjs from 'dayjs';
 
 const isPastDate = (date) => dayjs(date).isBefore(dayjs());
@@ -9,6 +10,11 @@ const isPastDate = (date) => dayjs(date).isBefore(dayjs());
 const invalidDate = (res) =>
     res.status(400).json({
         message: 'Invalid date, please check the provided date',
+    });
+
+const unknownClient = (res) =>
+    res.status(400).json({
+        message: 'This client does not exist',
     });
 
 class FinanceController {
@@ -21,7 +27,7 @@ class FinanceController {
                 message: 'There are no loans disbursed',
             });
         }
-        res.json(loans);
+        res.json(await withClientIds(loans, req.user.email));
     }
 
     static async getLoansByManager(req, res) {
@@ -29,7 +35,7 @@ class FinanceController {
         const loans = await Finance.find({ managerEmail }).sort({
             _id: -1,
         });
-        res.json(loans);
+        res.json(await withClientIds(loans, managerEmail));
     }
 
     static async getLoan(req, res) {
@@ -43,18 +49,20 @@ class FinanceController {
                 message: 'There are no loans disbursed with this id',
             });
         }
+        await withClientIds([loan], req.user.email);
         res.json(loan);
     }
 
     static async addLoan(req, res) {
         const { email: managerEmail } = req.user;
-        const { client, amount, rate, dateDisbursed, currency, comment } =
-            req.body;
+        const { amount, rate, dateDisbursed, currency, comment } = req.body;
         if (!isPastDate(dateDisbursed)) return invalidDate(res);
+        const borrower = await resolveBorrower(managerEmail, req.body);
+        if (!borrower) return unknownClient(res);
 
         const newLoan = new Finance({
             loanId: shortid.generate(),
-            client,
+            ...borrower,
             managerEmail,
             comment,
             ...buildLoanTerms({ amount, rate, currency, dateDisbursed }),
@@ -68,7 +76,7 @@ class FinanceController {
     }
 
     static async updateLoan(req, res) {
-        const { client, comment, ...terms } = req.body;
+        const { client, clientId, comment, ...terms } = req.body;
         const { id } = req.params;
         const loan = await Finance.findOne({
             loanId: id,
@@ -83,7 +91,11 @@ class FinanceController {
             return invalidDate(res);
         }
 
-        loan.client = client ?? loan.client;
+        if (client || clientId) {
+            const borrower = await resolveBorrower(req.user.email, req.body);
+            if (!borrower) return unknownClient(res);
+            loan.set(borrower);
+        }
         loan.comment = comment ?? loan.comment;
         if (Object.keys(terms).length > 0) {
             const payments = await Payments.find({ loanId: id });

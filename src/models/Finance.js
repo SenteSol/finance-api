@@ -7,6 +7,11 @@ const FinanceSchema = new Schema({
         type: String,
         required: true,
     },
+    // Missing on loans saved before they were linked to clients
+    clientId: {
+        type: String,
+        required: false,
+    },
     client: {
         type: String,
         required: true,

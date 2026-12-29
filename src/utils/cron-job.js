@@ -1,44 +1,13 @@
 import cron from 'node-cron';
 import Finance from '../models/Finance';
-import {
-    addPeriods,
-    calculateInterest,
-    completedPeriods,
-    currencyOf,
-    getCurrencyPrice,
-    parseAmount,
-} from './loans';
+import { chargeInterest } from './loans';
+import { updateIfUnchanged } from './loan-updates';
 
+// A loan already charged by another worker, or paid in the meantime, is left
+// for the next run.
 const chargeLoan = async (loan) => {
-    const { amount, pendingPrinciple, totalOwed, dateUpdated } = loan;
-    const periods = completedPeriods(dateUpdated);
-    if (periods === 0 || parseAmount(totalOwed) === 0) return false;
-
-    const currency = currencyOf(amount);
-    const interest = calculateInterest(
-        periods,
-        parseAmount(pendingPrinciple || amount),
-        parseFloat(loan.rate)
-    );
-
-    // Matching on the values we read means that a loan already charged by
-    // another worker, or paid in the meantime, is left for the next run.
-    const { modifiedCount } = await Finance.updateOne(
-        { _id: loan._id, dateUpdated, totalOwed },
-        {
-            totalOwed: getCurrencyPrice(
-                currency,
-                parseAmount(totalOwed) + interest
-            ),
-            interestAmount: getCurrencyPrice(
-                currency,
-                parseAmount(loan.interestAmount) + interest
-            ),
-            months: loan.months + periods,
-            dateUpdated: addPeriods(dateUpdated, periods),
-        }
-    );
-    return modifiedCount === 1;
+    const charge = chargeInterest(loan);
+    return charge !== null && updateIfUnchanged(loan, charge);
 };
 
 const tryChargeLoan = async (loan) => {

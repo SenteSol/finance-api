@@ -27,6 +27,10 @@ const PaymentSchema = new Schema({
         type: String,
         required: true,
     },
+    principalPaid: {
+        type: String,
+        required: false,
+    },
     comment: {
         type: String,
         required: false,

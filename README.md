@@ -16,7 +16,9 @@ A simple application that lets one track the loans given out to their clients
 ## How interest works
 - Open loans are charged interest every 30 days, at the loan's own rate, on the pending principal
 - The job runs daily at 23:59 and once on startup, so runs missed while the server was down are caught up
-- A payment restarts the 30 days
+- A payment does not move the interest date. Interest that fell due by the day of the payment is charged first
+- Payments cover unpaid interest first, then the principal
+- Deleting a payment puts the money back on the loan. Interest already charged since that payment is not recalculated
 
 ## Author
 

@@ -16,17 +16,20 @@ router.get('/manager/email', FinanceController.getLoansByManager);
 router.post(
     '/',
     celebrate({
-        [Segments.BODY]: Joi.object().keys({
-            client: Joi.string().required(),
-            amount: Joi.number().positive().required(),
-            currency: Joi.string()
-                .valid(...CURRENCIES)
-                .insensitive()
-                .required(),
-            rate: Joi.number().min(0).required(),
-            dateDisbursed: Joi.string().required(),
-            comment: Joi.string().allow(''),
-        }),
+        [Segments.BODY]: Joi.object()
+            .keys({
+                client: Joi.string(),
+                clientId: Joi.string(),
+                amount: Joi.number().positive().required(),
+                currency: Joi.string()
+                    .valid(...CURRENCIES)
+                    .insensitive()
+                    .required(),
+                rate: Joi.number().min(0).required(),
+                dateDisbursed: Joi.string().required(),
+                comment: Joi.string().allow(''),
+            })
+            .or('client', 'clientId'),
     }),
     FinanceController.addLoan
 );
@@ -36,6 +39,7 @@ router.put(
     celebrate({
         [Segments.BODY]: Joi.object().keys({
             client: Joi.string(),
+            clientId: Joi.string(),
             amount: Joi.number().positive(),
             currency: Joi.string()
                 .valid(...CURRENCIES)
