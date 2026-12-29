@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { storeCents } from '../utils/cents';
 const Schema = mongoose.Schema;
 
 //Create Schema
@@ -39,6 +40,16 @@ const PaymentSchema = new Schema({
         type: String,
         required: true,
     },
+});
+
+storeCents(PaymentSchema, {
+    fields: [
+        'amountPaid',
+        'principalPaid',
+        'previousPendingAmount',
+        'amountPending',
+    ],
+    currencyFrom: 'amountPending',
 });
 
 let Payment = mongoose.model('payments', PaymentSchema);
