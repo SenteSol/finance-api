@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { celebrate, Joi, Segments } from 'celebrate';
 import UserController from '../../controllers/users';
+import { limitLogins } from '../../utils/login-limit';
 import { authenticate } from '../../utils/passport';
 
 const router = Router();
@@ -29,6 +30,7 @@ router.post(
             password: Joi.string().required(),
         }),
     }),
+    limitLogins,
     UserController.loginUser
 );
 
