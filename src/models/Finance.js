@@ -68,6 +68,11 @@ const FinanceSchema = new Schema({
         type: String,
         required: false,
     },
+    // Set on loans that will never be paid back
+    dateWrittenOff: {
+        type: String,
+        required: false,
+    },
     months: {
         type: Number,
         required: true,

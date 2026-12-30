@@ -2,13 +2,19 @@ import Finance from '../models/Finance';
 import { withClientIds } from './borrowers';
 import { summariseRepayment } from './repayments';
 
-export const LOAN_STATUSES = ['open', 'late', 'cleared'];
+export const LOAN_STATUSES = ['open', 'late', 'cleared', 'written-off'];
 export const CLIENT_LOANS = ['open', 'none'];
 
 // Amounts are stored as text, such as "UGX 0.00"
 const NOTHING = /^\D*0(\.0+)?$/;
 
-export const IS_OPEN = { dateCleared: null, totalOwed: { $not: NOTHING } };
+const IS_WRITTEN_OFF = { dateWrittenOff: { $ne: null } };
+
+export const IS_OPEN = {
+    dateCleared: null,
+    dateWrittenOff: null,
+    totalOwed: { $not: NOTHING },
+};
 
 const CURRENCY_FILTERS = {
     USD: { amount: /\$/ },
@@ -28,7 +34,8 @@ export const findLateLoans = async (managerEmail) => {
 
 const byStatus = async (managerEmail, status) => {
     if (status === 'open') return IS_OPEN;
-    if (status === 'cleared') return { $nor: [IS_OPEN] };
+    if (status === 'cleared') return { $nor: [IS_OPEN, IS_WRITTEN_OFF] };
+    if (status === 'written-off') return IS_WRITTEN_OFF;
     if (status === 'late') {
         const loans = await findLateLoans(managerEmail);
         return { _id: { $in: loans.map(({ _id }) => _id) } };

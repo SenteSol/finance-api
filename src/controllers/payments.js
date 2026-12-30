@@ -5,10 +5,11 @@ import {
     applyPayment,
     chargeInterest,
     currencyOf,
+    isClosed,
     parseAmount,
     reversePayment,
 } from '../utils/loans';
-import { updateIfUnchanged } from '../utils/loan-updates';
+import { loanChanged, updateIfUnchanged } from '../utils/loan-updates';
 import { findPage } from '../utils/pagination';
 import dayjs from 'dayjs';
 
@@ -26,11 +27,6 @@ const upToToday = (date) =>
     dayjs(date).isAfter(dayjs()) ? dayjs() : dayjs(date);
 
 const CLOSED_COMMENT = 'Loan closed';
-
-const loanChanged = (res) =>
-    res.status(409).json({
-        message: 'This loan has just changed, please try again',
-    });
 
 // Updates the loan, undoing the change to its payment if that doesn't work out,
 // so that the balance always matches the payments.
@@ -105,6 +101,11 @@ class PaymentsController {
             });
         }
 
+        if (isClosed(loan)) {
+            return res.status(400).json({
+                message: 'This loan is closed, reopen it to add a payment',
+            });
+        }
         const loanCurrency = currencyOf(loan.amount);
         if (currency !== loanCurrency) {
             return res.status(400).json({
