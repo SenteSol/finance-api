@@ -9,7 +9,7 @@ import {
     parseAmount,
 } from '../utils/loans';
 import { loanChanged, updateIfUnchanged } from '../utils/loan-updates';
-import { resolveBorrower } from '../utils/borrowers';
+import { createBorrower, resolveBorrower } from '../utils/borrowers';
 import { filterLoans } from '../utils/filters';
 import { summariseLoans } from '../utils/loan-summary';
 import { findPage } from '../utils/pagination';
@@ -128,12 +128,15 @@ class FinanceController {
             currency,
             comment,
             repaymentPlan,
+            newClient,
         } = req.body;
         if (!isPastDate(dateDisbursed)) return invalidDate(res);
         if (!canStartOn(repaymentPlan?.startDate, dateDisbursed)) {
             return invalidDate(res);
         }
-        const borrower = await resolveBorrower(managerEmail, req.body);
+        const borrower = newClient
+            ? await createBorrower(managerEmail, newClient)
+            : await resolveBorrower(managerEmail, req.body);
         if (!borrower) return unknownClient(res);
 
         const newLoan = new Finance({

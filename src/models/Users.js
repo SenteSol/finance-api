@@ -1,6 +1,16 @@
 import mongoose from 'mongoose';
 const Schema = mongoose.Schema;
 
+const LoanDefaultsSchema = new Schema(
+    {
+        rate: Number,
+        currency: String,
+        frequency: String,
+        instalments: Number,
+    },
+    { _id: false }
+);
+
 //Create Schema
 const UserSchema = new Schema(
     {
@@ -23,6 +33,11 @@ const UserSchema = new Schema(
         password: {
             type: String,
             required: true,
+        },
+        // The terms to start new loans with
+        loanDefaults: {
+            type: LoanDefaultsSchema,
+            required: false,
         },
     },
     {

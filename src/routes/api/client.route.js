@@ -22,11 +22,11 @@ router.post(
     '/',
     celebrate({
         [Segments.BODY]: Joi.object().keys({
-            address: Joi.string().required(),
+            address: Joi.string().allow(''),
             clientName: Joi.string().required(),
-            city: Joi.string().required(),
-            country: Joi.string().required(),
-            clientContactEmail: Joi.string().required(),
+            city: Joi.string().allow(''),
+            country: Joi.string().allow(''),
+            clientContactEmail: Joi.string().allow(''),
             clientContactNumber: Joi.string().required(),
         }),
     }),
@@ -37,11 +37,11 @@ router.put(
     '/:id',
     celebrate({
         [Segments.BODY]: Joi.object().keys({
-            address: Joi.string(),
+            address: Joi.string().allow(''),
             clientName: Joi.string(),
-            city: Joi.string(),
-            country: Joi.string(),
-            clientContactEmail: Joi.string(),
+            city: Joi.string().allow(''),
+            country: Joi.string().allow(''),
+            clientContactEmail: Joi.string().allow(''),
             clientContactNumber: Joi.string(),
         }),
     }),

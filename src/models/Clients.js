@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 const Schema = mongoose.Schema;
 
 //Create Schema
+// A name and number are enough to start with
 const ClientSchema = new Schema({
     clientId: {
         type: String,
@@ -13,7 +14,7 @@ const ClientSchema = new Schema({
     },
     address: {
         type: String,
-        required: true,
+        required: false,
     },
     managerEmail: {
         type: String,
@@ -21,15 +22,15 @@ const ClientSchema = new Schema({
     },
     city: {
         type: String,
-        required: true,
+        required: false,
     },
     country: {
         type: String,
-        required: true,
+        required: false,
     },
     clientContactEmail: {
         type: String,
-        required: true,
+        required: false,
     },
     clientContactNumber: {
         type: String,

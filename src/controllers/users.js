@@ -15,6 +15,11 @@ class UserController {
         res.json([req.user]);
     }
 
+    static async setLoanDefaults(req, res) {
+        req.user.loanDefaults = req.body;
+        res.json(await req.user.save());
+    }
+
     static async addUser(req, res) {
         const { firstName, lastName, email, password, confirmPassword } =
             req.body;
