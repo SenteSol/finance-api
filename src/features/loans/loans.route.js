@@ -1,6 +1,11 @@
 import { Router } from 'express';
 import { celebrate, Joi, Segments } from 'celebrate';
-import FinanceController, { CLOSING_REASONS } from './loans.controller';
+import AddingController from './adding/adding.controller';
+import ClosingController, {
+    CLOSING_REASONS,
+} from './closing/closing.controller';
+import EditingController from './editing/editing.controller';
+import FinanceController from './loans.controller';
 import { CURRENCIES } from '../../lib/money/money';
 import { authenticate } from '../users/passport';
 import { LOAN_STATUSES } from './queries/filters';
@@ -55,7 +60,7 @@ router.post(
             .or('client', 'clientId', 'newClient')
             .without('newClient', ['client', 'clientId']),
     }),
-    FinanceController.addLoan
+    AddingController.addLoan
 );
 
 router.put(
@@ -72,7 +77,7 @@ router.put(
             repaymentPlan,
         }),
     }),
-    FinanceController.updateLoan
+    EditingController.updateLoan
 );
 
 router.post(
@@ -84,10 +89,10 @@ router.post(
                 .required(),
         }),
     }),
-    FinanceController.closeLoan
+    ClosingController.closeLoan
 );
 
-router.post('/:id/reopen', FinanceController.reopenLoan);
+router.post('/:id/reopen', ClosingController.reopenLoan);
 
 router.delete('/:id', FinanceController.deleteLoan);
 

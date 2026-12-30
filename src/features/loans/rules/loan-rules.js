@@ -8,6 +8,8 @@ import {
 export const DATE_FORMAT = 'YYYY-MM-DD';
 export const PERIOD_DAYS = 30;
 
+export const isPastDate = (date) => dayjs(date).isBefore(dayjs());
+
 // Closed loans were paid back, settled for less or written off
 export const isClosed = ({ dateCleared, dateWrittenOff }) =>
     Boolean(dateCleared || dateWrittenOff);
