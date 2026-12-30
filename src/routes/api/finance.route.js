@@ -5,16 +5,11 @@ import { CURRENCIES } from '../../utils/loans';
 import { authenticate } from '../../utils/passport';
 import { LOAN_STATUSES } from '../../utils/filters';
 import { validatePageQuery } from '../../utils/pagination';
-import { FREQUENCY_DAYS } from '../../utils/repayments';
-
-// Ten years of weekly repayments
-const MAX_INSTALMENTS = 520;
+import { currency, frequency, instalments, rate } from '../../utils/loan-terms';
 
 const repaymentPlan = Joi.object().keys({
-    instalments: Joi.number().integer().min(1).max(MAX_INSTALMENTS).required(),
-    frequency: Joi.string()
-        .valid(...Object.keys(FREQUENCY_DAYS))
-        .required(),
+    instalments: instalments.required(),
+    frequency: frequency.required(),
     startDate: Joi.string().isoDate().raw(),
 });
 
@@ -46,17 +41,19 @@ router.post(
             .keys({
                 client: Joi.string(),
                 clientId: Joi.string(),
+                newClient: Joi.object().keys({
+                    clientName: Joi.string().trim().required(),
+                    clientContactNumber: Joi.string().trim().required(),
+                }),
                 amount: Joi.number().positive().required(),
-                currency: Joi.string()
-                    .valid(...CURRENCIES)
-                    .insensitive()
-                    .required(),
-                rate: Joi.number().min(0).required(),
+                currency: currency.required(),
+                rate: rate.required(),
                 dateDisbursed: Joi.string().required(),
                 comment: Joi.string().allow(''),
                 repaymentPlan,
             })
-            .or('client', 'clientId'),
+            .or('client', 'clientId', 'newClient')
+            .without('newClient', ['client', 'clientId']),
     }),
     FinanceController.addLoan
 );
@@ -68,10 +65,8 @@ router.put(
             client: Joi.string(),
             clientId: Joi.string(),
             amount: Joi.number().positive(),
-            currency: Joi.string()
-                .valid(...CURRENCIES)
-                .insensitive(),
-            rate: Joi.number().min(0),
+            currency,
+            rate,
             dateDisbursed: Joi.string(),
             comment: Joi.string().allow(''),
             repaymentPlan,

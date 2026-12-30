@@ -68,10 +68,12 @@ class ClientController {
             clientContactEmail,
             clientContactNumber,
         } = req.body;
-        const existingClient = await Clients.findOne({
-            clientContactEmail,
-            managerEmail,
-        });
+        const existingClient =
+            clientContactEmail &&
+            (await Clients.findOne({
+                clientContactEmail: { $eq: clientContactEmail },
+                managerEmail,
+            }));
         if (existingClient) {
             return res.status(400).json({
                 message: `The email: ${clientContactEmail} has been registered, please use a different email or confirm it is a new client`,

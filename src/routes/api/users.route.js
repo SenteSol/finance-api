@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { celebrate, Joi, Segments } from 'celebrate';
 import UserController from '../../controllers/users';
+import { currency, frequency, instalments, rate } from '../../utils/loan-terms';
 import { limitLogins } from '../../utils/login-limit';
 import { authenticate } from '../../utils/passport';
 
@@ -20,6 +21,22 @@ router.post(
         }),
     }),
     UserController.addUser
+);
+
+router.put(
+    '/loan-defaults',
+    authenticate,
+    celebrate({
+        [Segments.BODY]: Joi.object()
+            .keys({
+                rate: rate.required(),
+                currency: currency.required(),
+                frequency,
+                instalments,
+            })
+            .and('frequency', 'instalments'),
+    }),
+    UserController.setLoanDefaults
 );
 
 router.post(

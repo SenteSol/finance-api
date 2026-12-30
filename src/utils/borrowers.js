@@ -1,20 +1,34 @@
+import shortid from 'shortid';
 import Clients from '../models/Clients';
 import Finance from '../models/Finance';
 
 // Older loans only hold the client's name. They belong to a client when
 // exactly one of the lender's clients has that name.
 const findOnlyClientNamed = async (managerEmail, clientName) => {
-    const matches = await Clients.find({ managerEmail, clientName }).limit(2);
+    const matches = await Clients.find({
+        managerEmail,
+        clientName: { $eq: clientName },
+    }).limit(2);
     return matches.length === 1 ? matches[0] : null;
 };
 
 // The client fields to store on a loan, or null for an unknown client id
 export const resolveBorrower = async (managerEmail, { clientId, client }) => {
     const found = clientId
-        ? await Clients.findOne({ managerEmail, clientId })
+        ? await Clients.findOne({ managerEmail, clientId: { $eq: clientId } })
         : await findOnlyClientNamed(managerEmail, client);
     if (found) return { clientId: found.clientId, client: found.clientName };
     return clientId ? null : { clientId: undefined, client };
+};
+
+// Adds a client, and returns the fields to store on their loan
+export const createBorrower = async (managerEmail, newClient) => {
+    const { clientId, clientName } = await Clients.create({
+        ...newClient,
+        clientId: shortid.generate(),
+        managerEmail,
+    });
+    return { clientId, client: clientName };
 };
 
 // Fills in the client id of older loans for the response, without saving it
