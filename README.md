@@ -39,7 +39,7 @@ Clients, loans and a loan's payments can be fetched one page at a time, newest f
 - Without a `page`, the whole list is sent
 
 ## Releasing
-Pull requests collect in `develop` without changing the live app. To publish them all at once, open **Actions > Release** on GitHub, choose **Run workflow** and keep the branch set to `develop`. Once the checks pass, it merges `develop` into `main` and lists what went out. Railway then deploys `main`. If a change also needs the app, release this first.
+Pull requests collect in `develop` without changing the live app. To publish them all at once, open **Actions > Release** on GitHub, choose **Run workflow** and keep the branch set to `develop`. Pick patch for fixes, minor for new features, or major for big or breaking changes; the first release is `v1.0.0`. Once the checks pass, it merges `develop` into `main` and lists what went out. Railway then deploys `main`. If a change also needs the app, release this first.
 
 ## Author
 
