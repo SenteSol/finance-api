@@ -8,6 +8,7 @@ const daysAgo = (days) => dayjs().subtract(days, 'day').format('YYYY-MM-DD');
 const createLoan = (startedDaysAgo, overrides = {}) => ({
     amount: '$900.00',
     pendingPrinciple: '$900.00',
+    interestAmount: '$0.00',
     totalOwed: '$900.00',
     rate: '10%',
     months: 0,
@@ -79,6 +80,8 @@ describe('Repayment schedules', () => {
             dueDate: daysAgo(-60),
             daysLate: 0,
             amountLate: '$0.00',
+            nextDueDate: daysAgo(0),
+            amountDue: '$390.00',
         });
     });
 

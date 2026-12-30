@@ -1,6 +1,7 @@
 import dayjs from 'dayjs';
 import {
     calculateInterest,
+    chargeInterest,
     currencyOf,
     DATE_FORMAT,
     getCurrencyPrice,
@@ -99,10 +100,15 @@ const unpaidCharges = (loan) => {
     }));
 };
 
+// How many repayments fall before a day
+const countDue = (plan, day) =>
+    Array.from({ length: plan.instalments }, (_, i) =>
+        dueDateOf(plan, i + 1)
+    ).filter((date) => date.isBefore(day)).length;
+
 // How many repayments are fully covered, and how many should have been
 const measureProgress = (loan) => {
     const { repaymentPlan: plan } = loan;
-    const today = dayjs().startOf('day');
     const principal = principalOf(loan);
     const charges = unpaidCharges(loan);
     const numbers = Array.from({ length: plan.instalments }, (_, i) => i + 1);
@@ -114,7 +120,7 @@ const measureProgress = (loan) => {
     return {
         charges,
         paid: firstMissing ? firstMissing - 1 : plan.instalments,
-        due: numbers.filter((n) => dueDateOf(plan, n).isBefore(today)).length,
+        due: countDue(plan, dayjs().startOf('day')),
     };
 };
 
@@ -153,6 +159,40 @@ export const buildSchedule = (loan) => {
     });
 };
 
+// What has to be paid for a number of repayments to be covered
+const amountUpTo = (loan, charges, number) => {
+    const principal = Math.max(
+        0,
+        principalOf(loan) - plannedPrincipalAfter(loan.repaymentPlan, number)
+    );
+    return charges
+        .filter(({ instalment }) => instalment <= number)
+        .reduce((total, { amount }) => total + amount, principal);
+};
+
+// The next repayment, and what has to be paid today to be up to date. Interest
+// is only charged at the end of the day, so today's is added here.
+const summariseNext = (loan) => {
+    const { repaymentPlan: plan, amount } = loan;
+    const current = {
+        ...(loan.toObject?.() ?? loan),
+        ...chargeInterest(loan),
+    };
+    const { charges, paid } = measureProgress(current);
+    const today = dayjs().startOf('day');
+    const due = countDue(plan, today.add(1, 'day'));
+    const hasNext = !isClosed(loan) && paid < plan.instalments;
+    return {
+        nextDueDate: hasNext
+            ? dueDateOf(plan, paid + 1).format(DATE_FORMAT)
+            : undefined,
+        amountDue: getCurrencyPrice(
+            currencyOf(amount),
+            hasNext && paid < due ? amountUpTo(current, charges, due) : 0
+        ),
+    };
+};
+
 // When a loan should be paid back, and how far behind it is
 export const summariseRepayment = (loan) => {
     const { repaymentPlan: plan } = loan;
@@ -160,13 +200,6 @@ export const summariseRepayment = (loan) => {
 
     const { charges, paid, due } = measureProgress(loan);
     const isLate = !isClosed(loan) && paid < due;
-    const latePrincipal = Math.max(
-        0,
-        principalOf(loan) - plannedPrincipalAfter(plan, due)
-    );
-    const lateInterest = charges
-        .filter(({ instalment }) => instalment <= due)
-        .reduce((total, { amount }) => total + amount, 0);
     return {
         dueDate: dueDateOf(plan, plan.instalments).format(DATE_FORMAT),
         daysLate: isLate
@@ -176,7 +209,8 @@ export const summariseRepayment = (loan) => {
             : 0,
         amountLate: getCurrencyPrice(
             currencyOf(loan.amount),
-            isLate ? latePrincipal + lateInterest : 0
+            isLate ? amountUpTo(loan, charges, due) : 0
         ),
+        ...summariseNext(loan),
     };
 };

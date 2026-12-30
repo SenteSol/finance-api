@@ -14,6 +14,7 @@ import { filterLoans } from '../utils/filters';
 import { summariseLoans } from '../utils/loan-summary';
 import { findPage } from '../utils/pagination';
 import { presentLoans } from '../utils/present-loans';
+import { findToday } from '../utils/today';
 import {
     buildPlan,
     buildSchedule,
@@ -98,6 +99,10 @@ class FinanceController {
 
     static async getSummary(req, res) {
         res.json(await summariseLoans(req.user.email));
+    }
+
+    static async getToday(req, res) {
+        res.json(await findToday(req.user.email));
     }
 
     static async getLoan(req, res) {
