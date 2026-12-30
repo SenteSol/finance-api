@@ -1,6 +1,7 @@
 import passport from 'passport';
 import { Strategy, ExtractJwt } from 'passport-jwt';
 import User from '../models/Users';
+import { limitRequests } from './request-limit';
 
 export const applyPassportStrategy = () => {
     const options = {
@@ -18,4 +19,7 @@ export const applyPassportStrategy = () => {
     );
 };
 
-export const authenticate = passport.authenticate('jwt', { session: false });
+export const authenticate = [
+    passport.authenticate('jwt', { session: false }),
+    limitRequests,
+];
