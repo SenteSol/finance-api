@@ -138,4 +138,21 @@ describe('Closing loans', () => {
         expect((await send('delete', 'finance/loan-1')).status).to.equal(204);
         expect(await Payments.distinct('loanId')).to.deep.equal(['other']);
     });
+
+    it('asks to try again when the loan changed in the meantime', async () => {
+        const { updateOne } = Finance;
+        Finance.updateOne = async () => ({ matchedCount: 0 });
+        try {
+            expect((await close('settled')).status).to.equal(409);
+        } finally {
+            Finance.updateOne = updateOne;
+        }
+        expect(await reload()).to.not.have.property('dateCleared');
+    });
+
+    it('cannot reopen a loan that does not exist', async () => {
+        const { body } = await send('post', 'finance/nothing/reopen');
+        expect(body).to.not.have.property('loan');
+        expect(body).to.have.property('message');
+    });
 });

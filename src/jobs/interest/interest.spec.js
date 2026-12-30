@@ -2,10 +2,9 @@ import { expect } from 'chai';
 import dayjs from 'dayjs';
 import '../../test/base-test';
 import Finance from '../../features/loans/loans.model';
-import { accrueInterest } from './interest';
+import { accrueInterest, runCron } from './interest';
 
-const daysAgo = (days) =>
-    dayjs().subtract(days, 'day').format('YYYY-MM-DD');
+const daysAgo = (days) => dayjs().subtract(days, 'day').format('YYYY-MM-DD');
 
 const createLoan = (overrides = {}) =>
     Finance.create({
@@ -86,5 +85,21 @@ describe('Interest cron job', () => {
         await createLoan();
         expect(await accrueInterest()).to.equal(1);
         expect((await reload()).totalOwed).to.equal('$1,100.00');
+    });
+
+    it('catches up when the server starts', async () => {
+        await createLoan();
+        await runCron();
+        expect((await reload()).totalOwed).to.equal('$1,100.00');
+    });
+
+    it('keeps the server up when a run fails', async () => {
+        const { find } = Finance;
+        Finance.find = () => Promise.reject(new Error('No database'));
+        try {
+            await runCron();
+        } finally {
+            Finance.find = find;
+        }
     });
 });

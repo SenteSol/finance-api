@@ -14,8 +14,7 @@ describe('Login limit', () => {
         }
     };
 
-    const register = (email) =>
-        BaseTest.post('auth').send({ ...user3, email });
+    const register = (email) => BaseTest.post('auth').send({ ...user3, email });
 
     beforeEach(() => User.deleteMany({}));
     after(() => User.deleteMany({}));

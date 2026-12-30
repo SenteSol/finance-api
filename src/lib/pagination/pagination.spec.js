@@ -8,7 +8,9 @@ import { user3 } from '../../test/mocks/users';
 import { client1 } from '../../test/mocks/clients';
 
 const clearDatabase = () =>
-    Promise.all([User, Clients, Finance, Payments].map((m) => m.deleteMany({})));
+    Promise.all(
+        [User, Clients, Finance, Payments].map((m) => m.deleteMany({}))
+    );
 
 const managerEmail = 'owner@example.com';
 const numbers = Array.from({ length: 12 }, (_, i) => i + 1);
@@ -198,9 +200,9 @@ describe('Lists one page at a time', () => {
                 'loan-20',
                 'loan-21',
             ]);
-            expect(
-                await loans({ year: '2019', status: 'open' })
-            ).to.deep.equal(['loan-20']);
+            expect(await loans({ year: '2019', status: 'open' })).to.deep.equal(
+                ['loan-20']
+            );
         });
 
         it('finds clients with and without open loans', async () => {

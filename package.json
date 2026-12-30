@@ -7,6 +7,9 @@
     "start": "nodemon --watch src --exec babel-node src/index.js",
     "dev": "env-cmd -f ./config/dev.env  nodemon --watch src --exec babel-node src/cluster.js",
     "test": "env-cmd -f ./config/test.env  nyc mocha",
+    "test:e2e": "env-cmd -f ./config/test.env mocha --config .mocharc.e2e.yml",
+    "format": "prettier --write src e2e",
+    "format:check": "prettier --check src e2e",
     "lint": "eslint . --fix",
     "lint:check": "eslint .",
     "prepare": "husky"
