@@ -17,6 +17,13 @@ app.use(cors());
 app.use(express.urlencoded({ extended: false }));
 app.use(express.json());
 
+// Express leaves the body undefined when nothing is sent, which would skip
+// the checks for missing fields
+app.use((req, _res, next) => {
+    req.body ??= {};
+    next();
+});
+
 app.use(router);
 
 app.use((req, res) => {
