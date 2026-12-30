@@ -3,7 +3,7 @@ name: Code scanning
 
 on:
   push:
-    branches: [main]
+    branches: [main, develop]
   pull_request:
   schedule:
     # Mondays, to catch problems that were only discovered recently
