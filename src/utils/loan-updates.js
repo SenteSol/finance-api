@@ -18,3 +18,8 @@ export const updateIfUnchanged = async (loan, changes) => {
     );
     return matchedCount === 1;
 };
+
+export const loanChanged = (res) =>
+    res.status(409).json({
+        message: 'This loan has just changed, please try again',
+    });

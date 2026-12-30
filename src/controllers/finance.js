@@ -1,7 +1,14 @@
 import Finance from '../models/Finance';
 import shortid from 'shortid';
 import Payments from '../models/Payments';
-import { buildLoanTerms, currencyOf, parseAmount } from '../utils/loans';
+import {
+    buildLoanTerms,
+    currencyOf,
+    DATE_FORMAT,
+    isClosed,
+    parseAmount,
+} from '../utils/loans';
+import { loanChanged, updateIfUnchanged } from '../utils/loan-updates';
 import { resolveBorrower } from '../utils/borrowers';
 import { filterLoans } from '../utils/filters';
 import { summariseLoans } from '../utils/loan-summary';
@@ -24,10 +31,37 @@ const invalidDate = (res) =>
         message: 'Invalid date, please check the provided date',
     });
 
+const unknownLoan = (res) =>
+    res.status(200).json({
+        message: 'There are no loans disbursed with this id',
+    });
+
+const findOwnLoan = (req) =>
+    Finance.findOne({
+        loanId: req.params.id,
+        managerEmail: req.user.email,
+    });
+
 const unknownClient = (res) =>
     res.status(400).json({
         message: 'This client does not exist',
     });
+
+// Why a loan is closed before it is paid back, and the date that records it
+const CLOSING_DATES = {
+    settled: 'dateCleared',
+    'written-off': 'dateWrittenOff',
+};
+export const CLOSING_REASONS = Object.keys(CLOSING_DATES);
+
+const saveChanges = async (req, res, loan, changes) => {
+    if (!(await updateIfUnchanged(loan, changes))) return loanChanged(res);
+    const [saved] = await presentLoans(
+        [await findOwnLoan(req)],
+        req.user.email
+    );
+    return res.json({ loan: saved });
+};
 
 class FinanceController {
     static async getAllLoans(req, res) {
@@ -68,17 +102,16 @@ class FinanceController {
 
     static async getLoan(req, res) {
         const { id } = req.params;
-        const loan = await Finance.findOne({
-            loanId: id,
-            managerEmail: req.user.email,
-        });
+        const loan = await findOwnLoan(req);
         if (!loan) {
-            return res.status(200).json({
-                message: 'There are no loans disbursed with this id',
-            });
+            return unknownLoan(res);
         }
         const [presented] = await presentLoans([loan], req.user.email);
-        res.json({ ...presented, schedule: buildSchedule(loan) });
+        res.json({
+            ...presented,
+            schedule: buildSchedule(loan),
+            hasPayments: Boolean(await Payments.exists({ loanId: id })),
+        });
     }
 
     static async addLoan(req, res) {
@@ -120,14 +153,9 @@ class FinanceController {
     static async updateLoan(req, res) {
         const { client, clientId, comment, repaymentPlan, ...terms } = req.body;
         const { id } = req.params;
-        const loan = await Finance.findOne({
-            loanId: id,
-            managerEmail: req.user.email,
-        });
+        const loan = await findOwnLoan(req);
         if (!loan) {
-            return res.status(200).json({
-                message: 'There are no loans disbursed with this id',
-            });
+            return unknownLoan(res);
         }
         if (terms.dateDisbursed && !isPastDate(terms.dateDisbursed)) {
             return invalidDate(res);
@@ -183,18 +211,43 @@ class FinanceController {
         return res.status(201).json({ message: loan });
     }
 
-    static async deleteLoan(req, res) {
-        const { id } = req.params;
-        const loan = await Finance.findOne({
-            loanId: id,
-            managerEmail: req.user.email,
+    // Stops interest, and leaves the loan out of what is still expected
+    static async closeLoan(req, res) {
+        const loan = await findOwnLoan(req);
+        if (!loan) return unknownLoan(res);
+        if (isClosed(loan)) {
+            return res
+                .status(400)
+                .json({ message: 'This loan is already closed' });
+        }
+        const field = CLOSING_DATES[req.body.reason];
+        return saveChanges(req, res, loan, {
+            [field]: dayjs().format(DATE_FORMAT),
         });
-        if (!loan) {
-            return res.status(200).json({
-                message: 'There are no loans disbursed with this id',
+    }
+
+    static async reopenLoan(req, res) {
+        const loan = await findOwnLoan(req);
+        if (!loan) return unknownLoan(res);
+        if (!isClosed(loan) || parseAmount(loan.totalOwed) === 0) {
+            return res.status(400).json({
+                message: 'Only closed loans with money still owed can reopen',
             });
         }
+        return saveChanges(req, res, loan, {
+            dateCleared: undefined,
+            dateWrittenOff: undefined,
+        });
+    }
+
+    static async deleteLoan(req, res) {
+        const { id } = req.params;
+        const loan = await findOwnLoan(req);
+        if (!loan) {
+            return unknownLoan(res);
+        }
         await loan.deleteOne();
+        await Payments.deleteMany({ loanId: id });
         return res.status(204).json({});
     }
 }

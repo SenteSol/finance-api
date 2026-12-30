@@ -25,7 +25,10 @@ const tryChargeLoan = async (loan) => {
 // Charges every open loan for the periods it has completed and returns how
 // many loans were charged.
 export const accrueInterest = async () => {
-    const loans = await Finance.find({ dateCleared: null });
+    const loans = await Finance.find({
+        dateCleared: null,
+        dateWrittenOff: null,
+    });
     const results = await Promise.all(loans.map(tryChargeLoan));
     return results.filter(Boolean).length;
 };

@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { celebrate, Joi, Segments } from 'celebrate';
-import FinanceController from '../../controllers/finance';
+import FinanceController, { CLOSING_REASONS } from '../../controllers/finance';
 import { CURRENCIES } from '../../utils/loans';
 import { authenticate } from '../../utils/passport';
 import { LOAN_STATUSES } from '../../utils/filters';
@@ -77,6 +77,20 @@ router.put(
     }),
     FinanceController.updateLoan
 );
+
+router.post(
+    '/:id/close',
+    celebrate({
+        [Segments.BODY]: Joi.object().keys({
+            reason: Joi.string()
+                .valid(...CLOSING_REASONS)
+                .required(),
+        }),
+    }),
+    FinanceController.closeLoan
+);
+
+router.post('/:id/reopen', FinanceController.reopenLoan);
 
 router.delete('/:id', FinanceController.deleteLoan);
 

@@ -23,6 +23,10 @@ export const currencyOf = (formatted) => {
     return 'EUR';
 };
 
+// Closed loans were paid back, settled for less or written off
+export const isClosed = ({ dateCleared, dateWrittenOff }) =>
+    Boolean(dateCleared || dateWrittenOff);
+
 export const completedPeriods = (since, until = dayjs()) => {
     const days = dayjs(until).startOf('day').diff(dayjs(since), 'day');
     return Math.max(0, Math.floor(days / PERIOD_DAYS));

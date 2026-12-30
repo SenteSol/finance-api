@@ -4,6 +4,7 @@ import {
     currencyOf,
     DATE_FORMAT,
     getCurrencyPrice,
+    isClosed,
     parseAmount,
     PERIOD_DAYS,
     principalOf,
@@ -158,7 +159,7 @@ export const summariseRepayment = (loan) => {
     if (!plan) return {};
 
     const { charges, paid, due } = measureProgress(loan);
-    const isLate = paid < due;
+    const isLate = !isClosed(loan) && paid < due;
     const latePrincipal = Math.max(
         0,
         principalOf(loan) - plannedPrincipalAfter(plan, due)
