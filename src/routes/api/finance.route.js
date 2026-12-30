@@ -29,7 +29,11 @@ router.get('/:id', FinanceController.getLoan);
 
 router.get(
     '/manager/email',
-    validatePageQuery({ status: LOAN_STATUSES, currency: CURRENCIES }),
+    validatePageQuery({
+        status: LOAN_STATUSES,
+        currency: CURRENCIES,
+        year: Joi.string().pattern(/^\d{4}$/),
+    }),
     FinanceController.getLoansByManager
 );
 

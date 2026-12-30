@@ -185,6 +185,24 @@ describe('Lists one page at a time', () => {
             ).to.deep.equal(['loan-2']);
         });
 
+        it('finds loans by the year they were given', async () => {
+            await Finance.create([
+                createLoan(20, { dateDisbursed: '2019-12-31' }),
+                createLoan(21, {
+                    dateDisbursed: '2019-01-01',
+                    dateCleared: '2020-01-01',
+                }),
+                createLoan(22, { dateDisbursed: '2020-01-01' }),
+            ]);
+            expect(await loans({ year: '2019' })).to.have.members([
+                'loan-20',
+                'loan-21',
+            ]);
+            expect(
+                await loans({ year: '2019', status: 'open' })
+            ).to.deep.equal(['loan-20']);
+        });
+
         it('finds clients with and without open loans', async () => {
             expect(await clients({ loans: 'open' })).to.deep.equal([
                 'client-3',
@@ -198,6 +216,8 @@ describe('Lists one page at a time', () => {
             for (const [url, query] of [
                 ['finance/manager/email', { page: 1, status: 'lost' }],
                 ['finance/manager/email', { page: 1, currency: 'GBP' }],
+                ['finance/manager/email', { page: 1, year: '20' }],
+                ['finance/manager/email', { page: 1, year: '.*20' }],
                 ['client/manager/email', { page: 1, loans: 'some' }],
                 ['client/manager/email', { page: 1, status: 'open' }],
             ]) {

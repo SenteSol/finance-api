@@ -59,6 +59,54 @@ const totalsByBorrower = async (matches) => {
 
 const total = (rows, name) => sumDollars(rows.map((row) => row[name]));
 
+// What was lent in each currency
+const lentByCurrency = (rows) =>
+    Object.fromEntries(
+        CURRENCIES.map((code) => [
+            code,
+            total(
+                rows.filter(({ currency }) => currency === code),
+                'lent'
+            ),
+        ])
+    );
+
+// Every year from the first loan until now, including those without loans
+const findLentByYear = async (managerEmail) => {
+    const groups = await Finance.aggregate([
+        { $match: { managerEmail, dateDisbursed: /^\d{4}-/ } },
+        {
+            $group: {
+                _id: {
+                    year: {
+                        $toInt: { $substrBytes: ['$dateDisbursed', 0, 4] },
+                    },
+                    currency: CURRENCY,
+                },
+                loans: { $sum: 1 },
+                lent: { $sum: centsIn('amount') },
+            },
+        },
+    ]);
+    if (groups.length === 0) return [];
+
+    const rows = groups.map(({ _id: { year, currency }, loans, lent }) => ({
+        year,
+        currency,
+        loans,
+        lent: centsToDollars(lent, currency),
+    }));
+    const first = Math.min(...rows.map(({ year }) => year));
+    return Array.from({ length: dayjs().year() - first + 1 }, (_, i) => {
+        const inYear = rows.filter(({ year }) => year === first + i);
+        return {
+            year: first + i,
+            loans: total(inYear, 'loans'),
+            lent: lentByCurrency(inYear),
+        };
+    });
+};
+
 // Loans that aren't linked to a client only have a name to go by
 const borrowerOf = ({ clientId, client }) => clientId ?? client;
 
@@ -150,13 +198,15 @@ const summariseLate = async (managerEmail) => {
 
 // Everything the dashboard shows about a lender's loans, in dollars
 export const summariseLoans = async (managerEmail) => {
-    const [all, open, revenue, nextInterest, late] = await Promise.all([
-        totalsByBorrower({ managerEmail }),
-        totalsByBorrower({ managerEmail, ...IS_OPEN }),
-        findRevenue(managerEmail),
-        findNextInterest(managerEmail),
-        summariseLate(managerEmail),
-    ]);
+    const [all, open, lentByYear, revenue, nextInterest, late] =
+        await Promise.all([
+            totalsByBorrower({ managerEmail }),
+            totalsByBorrower({ managerEmail, ...IS_OPEN }),
+            findLentByYear(managerEmail),
+            findRevenue(managerEmail),
+            findNextInterest(managerEmail),
+            summariseLate(managerEmail),
+        ]);
     return {
         loans: total(all, 'loans'),
         openLoans: total(open, 'loans'),
@@ -164,15 +214,8 @@ export const summariseLoans = async (managerEmail) => {
         owed: total(open, 'owed'),
         principal: total(open, 'principal'),
         interest: total(all, 'interest'),
-        lent: Object.fromEntries(
-            CURRENCIES.map((code) => [
-                code,
-                total(
-                    all.filter(({ currency }) => currency === code),
-                    'lent'
-                ),
-            ])
-        ),
+        lent: lentByCurrency(all),
+        lentByYear,
         topClients: findTopClients(all),
         revenue,
         nextInterest,
