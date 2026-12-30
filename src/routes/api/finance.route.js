@@ -25,6 +25,8 @@ router.get('/', FinanceController.getAllLoans);
 
 router.get('/summary', FinanceController.getSummary);
 
+router.get('/today', FinanceController.getToday);
+
 router.get('/:id', FinanceController.getLoan);
 
 router.get(
