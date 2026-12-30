@@ -1,0 +1,4 @@
+spec: 'e2e/**/*.e2e.js'
+timeout: 60000
+exit: true
+require: '@babel/register'

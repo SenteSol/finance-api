@@ -10,7 +10,9 @@ import { user3 } from './mocks/users';
 import { client1, client2 } from './mocks/clients';
 
 const clearDatabase = () =>
-    Promise.all([User, Clients, Finance, Payments].map((m) => m.deleteMany({})));
+    Promise.all(
+        [User, Clients, Finance, Payments].map((m) => m.deleteMany({}))
+    );
 
 const daysAgo = (days) => dayjs().subtract(days, 'day').format('YYYY-MM-DD');
 
@@ -176,7 +178,9 @@ describe('Balances and client links', () => {
 
     it('never loses a payment when several arrive at once', async () => {
         const { loanId } = await addLoan();
-        const results = await Promise.all([1, 2, 3].map(() => pay(loanId, 100)));
+        const results = await Promise.all(
+            [1, 2, 3].map(() => pay(loanId, 100))
+        );
         const saved = results.filter(({ status }) => status === 201).length;
         expect(await Payments.countDocuments()).to.equal(saved);
         expect((await reload(loanId)).totalOwed).to.equal(

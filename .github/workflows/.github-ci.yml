@@ -34,5 +34,8 @@ jobs:
           mongodb-version: ${{ matrix.mongodb-version }}
 
       - run: yarn install --frozen-lockfile
+      - run: yarn format:check
       - run: yarn lint:check
       - run: yarn test
+      # There is no build, so this shows that the real server starts
+      - run: yarn test:e2e

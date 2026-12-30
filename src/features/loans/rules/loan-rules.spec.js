@@ -2,8 +2,7 @@ import { expect } from 'chai';
 import dayjs from 'dayjs';
 import { completedPeriods } from './loan-rules';
 
-const daysAgo = (days) =>
-    dayjs().subtract(days, 'day').format('YYYY-MM-DD');
+const daysAgo = (days) => dayjs().subtract(days, 'day').format('YYYY-MM-DD');
 
 describe('Loan rules', () => {
     it('counts only completed 30 day periods', () => {

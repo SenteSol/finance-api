@@ -100,11 +100,7 @@ describe('Adding loans quickly', () => {
             frequency: 'monthly',
             instalments: 3,
         };
-        const { status, body } = await send(
-            'put',
-            'auth/loan-defaults',
-            terms
-        );
+        const { status, body } = await send('put', 'auth/loan-defaults', terms);
         expect(status).to.equal(200);
         expect(body.loanDefaults).to.deep.equal(terms);
         expect(body).to.not.have.property('password');

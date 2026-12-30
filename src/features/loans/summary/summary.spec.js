@@ -8,8 +8,7 @@ import { user3 } from '../../../test/mocks/users';
 import { client1 } from '../../../test/mocks/clients';
 
 const managerEmail = 'owner@example.com';
-const daysAgo = (days) =>
-    dayjs().subtract(days, 'day').format('YYYY-MM-DD');
+const daysAgo = (days) => dayjs().subtract(days, 'day').format('YYYY-MM-DD');
 const monthsAgo = (months) =>
     dayjs().subtract(months, 'month').format('YYYY-MM-DD');
 
@@ -143,7 +142,12 @@ describe('Loan summary', () => {
     });
 
     it('counts older loans under the client they belong to', async () => {
-        await Clients.create({ ...client1, managerEmail, clientId: 'c1', clientName: 'Acme' });
+        await Clients.create({
+            ...client1,
+            managerEmail,
+            clientId: 'c1',
+            clientName: 'Acme',
+        });
         await saveWithNumbers(
             createLoan('old'),
             createLoan('new', { clientId: 'c1' })
@@ -167,21 +171,36 @@ describe('Loan summary', () => {
             createLoan('free', { interestAmount: '$0.00' })
         );
         const { topClients } = await getSummary();
-        expect(topClients.map(({ id }) => id)).to.deep.equal(
-            ['c6', 'c5', 'c4', 'c3', 'c2']
-        );
+        expect(topClients.map(({ id }) => id)).to.deep.equal([
+            'c6',
+            'c5',
+            'c4',
+            'c3',
+            'c2',
+        ]);
     });
 
     it('spreads interest over the months it was earned in', async () => {
         await saveWithNumbers(
-            createLoan('a', { dateDisbursed: monthsAgo(3), months: 3, interestAmount: '$300.00' }),
-            createLoan('b', { dateDisbursed: monthsAgo(24), months: 24, interestAmount: '$2,400.00' }),
+            createLoan('a', {
+                dateDisbursed: monthsAgo(3),
+                months: 3,
+                interestAmount: '$300.00',
+            }),
+            createLoan('b', {
+                dateDisbursed: monthsAgo(24),
+                months: 24,
+                interestAmount: '$2,400.00',
+            }),
             createLoan('c', { ...ugx, dateDisbursed: monthsAgo(1), months: 1 }),
             createLoan('d', { months: 0 })
         );
         const { revenue } = await getSummary();
         expect(revenue).to.deep.equal([
-            { currency: 'USD', revenue: [...Array(9).fill(100), 200, 200, 200] },
+            {
+                currency: 'USD',
+                revenue: [...Array(9).fill(100), 200, 200, 200],
+            },
             { currency: 'UGX', revenue: [...Array(11).fill(0), 100] },
             { currency: 'EUR', revenue: Array(12).fill(0) },
         ]);
@@ -193,15 +212,28 @@ describe('Loan summary', () => {
         await saveWithNumbers(
             createLoan('a', { dateDisbursed: inYear(3) }),
             createLoan('b', { ...ugx, dateDisbursed: inYear(3) }),
-            createLoan('c', { dateDisbursed: inYear(1), dateCleared: inYear(0) })
+            createLoan('c', {
+                dateDisbursed: inYear(1),
+                dateCleared: inYear(0),
+            })
         );
-        await saveTextOnly(createLoan('d', { ...eur, dateDisbursed: inYear(1) }));
+        await saveTextOnly(
+            createLoan('d', { ...eur, dateDisbursed: inYear(1) })
+        );
         const { lentByYear } = await getSummary();
         const nothing = { USD: 0, UGX: 0, EUR: 0 };
         expect(lentByYear).to.deep.equal([
-            { year: thisYear - 3, loans: 2, lent: { USD: 1000, UGX: 2000, EUR: 0 } },
+            {
+                year: thisYear - 3,
+                loans: 2,
+                lent: { USD: 1000, UGX: 2000, EUR: 0 },
+            },
             { year: thisYear - 2, loans: 0, lent: nothing },
-            { year: thisYear - 1, loans: 2, lent: { USD: 1000, UGX: 0, EUR: 1200.6 } },
+            {
+                year: thisYear - 1,
+                loans: 2,
+                lent: { USD: 1000, UGX: 0, EUR: 1200.6 },
+            },
             { year: thisYear, loans: 0, lent: nothing },
         ]);
     });
@@ -210,14 +242,19 @@ describe('Loan summary', () => {
         await saveWithNumbers(
             createLoan('later', { dateUpdated: daysAgo(1) }),
             createLoan('free', { rate: '0%', dateUpdated: daysAgo(29) }),
-            createLoan('cleared', { dateCleared: daysAgo(1), dateUpdated: daysAgo(29) }),
+            createLoan('cleared', {
+                dateCleared: daysAgo(1),
+                dateUpdated: daysAgo(29),
+            }),
             createLoan('small rate', { rate: '0.5%', dateUpdated: daysAgo(5) }),
             createLoan('soon')
         );
         const { nextInterest } = await getSummary();
-        expect(nextInterest.map(({ loanId }) => loanId)).to.deep.equal(
-            ['soon', 'small rate', 'later']
-        );
+        expect(nextInterest.map(({ loanId }) => loanId)).to.deep.equal([
+            'soon',
+            'small rate',
+            'later',
+        ]);
     });
 
     it('groups late repayments by how late they are', async () => {
@@ -244,10 +281,15 @@ describe('Loan summary', () => {
             plannedLoan('on time', -3)
         );
         const { lateLoans, lateAmounts } = await getSummary();
-        expect(lateLoans.map(({ loanId }) => loanId)).to.deep.equal(
-            ['c', 'b', 'a']
-        );
-        expect(lateLoans[0]).to.include({ daysLate: 95, amountLate: '$1,000.00' });
+        expect(lateLoans.map(({ loanId }) => loanId)).to.deep.equal([
+            'c',
+            'b',
+            'a',
+        ]);
+        expect(lateLoans[0]).to.include({
+            daysLate: 95,
+            amountLate: '$1,000.00',
+        });
         expect(lateAmounts).to.deep.equal([
             { from: 1, to: 30, amount: 1000 },
             { from: 31, to: 60, amount: 1000 },

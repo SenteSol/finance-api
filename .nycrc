@@ -1,6 +1,10 @@
 {
   "cache": false,
-  "check-coverage": false,
+  "check-coverage": true,
+  "statements": 98,
+  "branches": 94,
+  "functions": 98,
+  "lines": 98,
   "extension": [
       ".js"
   ],
@@ -13,6 +17,7 @@
       "src/**/*.spec.js",
       "src/test/**",
       "src/cluster.js",
+      "e2e/**",
       "docs/**"
   ],
   "sourceMap": true,

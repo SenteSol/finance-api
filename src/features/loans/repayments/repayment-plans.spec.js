@@ -144,4 +144,24 @@ describe('Repayment plans', () => {
         }
         expect(await reload(loanId)).to.not.have.property('repaymentPlan');
     });
+
+    it('rejects a plan that starts before the loan', async () => {
+        const early = { ...plan, startDate: daysAgo(41) };
+        expect((await addLoan({ repaymentPlan: early })).status).to.equal(400);
+        const { loanId } = (await addLoan()).body.loan;
+        const { status } = await as('put', `finance/${loanId}`, {
+            repaymentPlan: early,
+        });
+        expect(status).to.equal(400);
+        expect(await reload(loanId)).to.not.have.property('repaymentPlan');
+    });
+
+    it('rejects a loan moved to the future', async () => {
+        const { loanId } = (await addLoan()).body.loan;
+        const { status } = await as('put', `finance/${loanId}`, {
+            dateDisbursed: '2999-01-01',
+        });
+        expect(status).to.equal(400);
+        expect((await reload(loanId)).dateDisbursed).to.equal(daysAgo(40));
+    });
 });

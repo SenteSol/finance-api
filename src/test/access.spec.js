@@ -10,7 +10,9 @@ import { loan1 } from './mocks/loans';
 import { payment1 } from './mocks/payments';
 
 const clearDatabase = () =>
-    Promise.all([User, Clients, Finance, Payments].map((m) => m.deleteMany({})));
+    Promise.all(
+        [User, Clients, Finance, Payments].map((m) => m.deleteMany({}))
+    );
 
 const register = async (email) => {
     const { body } = await BaseTest.post('auth').send({ ...user3, email });

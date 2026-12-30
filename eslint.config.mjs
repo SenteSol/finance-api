@@ -14,4 +14,5 @@ export default [
             'no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
         },
     },
+    { files: ['e2e/**'], languageOptions: { globals: globals.mocha } },
 ];

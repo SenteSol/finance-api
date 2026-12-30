@@ -11,7 +11,9 @@ A simple application that lets one track the loans given out to their clients
 - setup the application with `yarn`
 - Run the app with the command `yarn dev`
 - App can be linted with `yarn lint`
-- Tests are run on `yarn test`
+- Tests are run on `yarn test`, and at least 98% of the lines must be covered
+- `yarn test:e2e` starts the real server on a database of its own and follows a lender through it
+- `yarn format` formats the code
 
 ## How interest works
 - Open loans are charged interest every 30 days, at the loan's own rate, on the pending principal
