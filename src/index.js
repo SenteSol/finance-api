@@ -1,10 +1,10 @@
 import express from 'express';
 import cors from 'cors';
 import { errors } from 'celebrate';
-import connectToDatabase from './db/mongoose';
-import { applyPassportStrategy } from './utils/passport';
-import { errorHandler } from './utils/error-handler';
-import { runCron } from './utils/cron-job';
+import connectToDatabase from './lib/db/mongoose';
+import { applyPassportStrategy } from './features/users/passport';
+import { errorHandler } from './lib/errors/error-handler';
+import { runCron } from './jobs/interest/interest';
 import router from './routes';
 
 const app = express();

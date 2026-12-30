@@ -10,9 +10,8 @@
   "exclude": [
       "coverage/**",
       "node_modules/**",
-      "src/tests/**",
-      "src/interfaces",
-      "src/tests/",
+      "src/**/*.spec.js",
+      "src/test/**",
       "src/cluster.js",
       "docs/**"
   ],
