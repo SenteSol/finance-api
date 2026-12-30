@@ -3,12 +3,14 @@ import { celebrate, Joi, Segments } from 'celebrate';
 const MAX_LENGTH = 100;
 
 // Without a page, lists are sent whole. Some lists have filters of their own,
-// given as the values each one accepts.
+// given as the values each one accepts, or as a rule for them.
 export const validatePageQuery = (filters = {}) => {
     const filterKeys = Object.fromEntries(
-        Object.entries(filters).map(([name, values]) => [
+        Object.entries(filters).map(([name, accepted]) => [
             name,
-            Joi.string().valid(...values),
+            Array.isArray(accepted)
+                ? Joi.string().valid(...accepted)
+                : accepted,
         ])
     );
     return celebrate({

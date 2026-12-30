@@ -72,6 +72,7 @@ describe('Loan summary', () => {
             principal: 0,
             interest: 0,
             lent: { USD: 0, UGX: 0, EUR: 0 },
+            lentByYear: [],
             topClients: [],
             nextInterest: [],
             lateLoans: [],
@@ -183,6 +184,25 @@ describe('Loan summary', () => {
             { currency: 'USD', revenue: [...Array(9).fill(100), 200, 200, 200] },
             { currency: 'UGX', revenue: [...Array(11).fill(0), 100] },
             { currency: 'EUR', revenue: Array(12).fill(0) },
+        ]);
+    });
+
+    it('adds up what was lent each year, up to this year', async () => {
+        const thisYear = dayjs().year();
+        const inYear = (yearsAgo) => `${thisYear - yearsAgo}-01-01`;
+        await saveWithNumbers(
+            createLoan('a', { dateDisbursed: inYear(3) }),
+            createLoan('b', { ...ugx, dateDisbursed: inYear(3) }),
+            createLoan('c', { dateDisbursed: inYear(1), dateCleared: inYear(0) })
+        );
+        await saveTextOnly(createLoan('d', { ...eur, dateDisbursed: inYear(1) }));
+        const { lentByYear } = await getSummary();
+        const nothing = { USD: 0, UGX: 0, EUR: 0 };
+        expect(lentByYear).to.deep.equal([
+            { year: thisYear - 3, loans: 2, lent: { USD: 1000, UGX: 2000, EUR: 0 } },
+            { year: thisYear - 2, loans: 0, lent: nothing },
+            { year: thisYear - 1, loans: 2, lent: { USD: 1000, UGX: 0, EUR: 1200.6 } },
+            { year: thisYear, loans: 0, lent: nothing },
         ]);
     });
 

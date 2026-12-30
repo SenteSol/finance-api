@@ -36,10 +36,14 @@ const byStatus = async (managerEmail, status) => {
     return {};
 };
 
-export const filterLoans = async (managerEmail, { status, currency }) => ({
+export const filterLoans = async (
+    managerEmail,
+    { status, currency, year }
+) => ({
     managerEmail,
     ...(await byStatus(managerEmail, status)),
     ...CURRENCY_FILTERS[currency],
+    ...(year && { dateDisbursed: { $regex: `^${year}-` } }),
 });
 
 export const filterClients = async (managerEmail, { loans }) => {
