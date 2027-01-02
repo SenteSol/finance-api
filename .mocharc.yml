@@ -1,4 +1,6 @@
 spec: 'src/**/*.spec.js'
 timeout: 20000
 exit: true
-require: '@babel/register'
+require:
+  - '@babel/register'
+  - './src/test/check-database.js'
