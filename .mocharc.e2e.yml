@@ -1,4 +1,6 @@
 spec: 'e2e/**/*.e2e.js'
 timeout: 60000
 exit: true
-require: '@babel/register'
+require:
+  - '@babel/register'
+  - './src/test/check-database.js'

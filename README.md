@@ -8,6 +8,7 @@ A simple application that lets one track the loans given out to their clients
 
 ## Setup
 - setup a `dev.env` and `test.env` in the config folder. follow the `.env.example` format
+- use a local database in both. The tests delete everything in theirs, so they only start if it is on `localhost` with `test` in its name
 - setup the application with `yarn`
 - Run the app with the command `yarn dev`
 - App can be linted with `yarn lint`
