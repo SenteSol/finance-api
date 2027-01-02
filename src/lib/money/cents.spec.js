@@ -1,11 +1,11 @@
 import { expect } from 'chai';
 import '../../test/base-test';
-import Finance from '../../features/loans/loans.model';
+import Loans from '../../features/loans/loans.model';
 import Payments from '../../features/payments/payments.model';
 import { updateIfUnchanged } from '../../features/loans/queries/loan-updates';
 
 const createLoan = (overrides = {}) =>
-    Finance.create({
+    Loans.create({
         loanId: 'loan-1',
         client: 'Test Client',
         managerEmail: 'manager@example.com',
@@ -19,9 +19,9 @@ const createLoan = (overrides = {}) =>
         dateUpdated: '2026-01-01',
         ...overrides,
     });
-const reload = () => Finance.findOne({ loanId: 'loan-1' }).lean();
+const reload = () => Loans.findOne({ loanId: 'loan-1' }).lean();
 const clear = () =>
-    Promise.all([Finance.deleteMany({}), Payments.deleteMany({})]);
+    Promise.all([Loans.deleteMany({}), Payments.deleteMany({})]);
 
 describe('Amounts as numbers', () => {
     beforeEach(clear);

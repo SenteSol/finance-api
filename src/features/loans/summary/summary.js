@@ -1,6 +1,6 @@
 import dayjs from 'dayjs';
-import Finance from '../loans.model';
-import { withClientIds } from '../../clients/borrowers';
+import Loans from '../loans.model';
+import { withClientIds } from '../borrowers';
 import { centsIn, currencyIn } from '../../../lib/money/cents';
 import { findLateLoans, IS_OPEN } from '../queries/filters';
 import {
@@ -31,7 +31,7 @@ const AMOUNTS = ['lent', 'owed', 'principal', 'interest'];
 
 // The totals of the matching loans, in dollars, for each client and currency
 const totalsByBorrower = async (matches) => {
-    const groups = await Finance.aggregate([
+    const groups = await Loans.aggregate([
         { $match: matches },
         {
             $group: {
@@ -77,7 +77,7 @@ const lentByCurrency = (rows) =>
 
 // Every year from the first loan until now, including those without loans
 const findLentByYear = async (managerEmail) => {
-    const groups = await Finance.aggregate([
+    const groups = await Loans.aggregate([
         { $match: { managerEmail, dateDisbursed: /^\d{4}-/ } },
         {
             $group: {
@@ -135,7 +135,7 @@ const findTopClients = (rows) => {
 // earns the same in each of its completed months, counted from the day it was
 // given.
 const findRevenue = async (managerEmail) => {
-    const groups = await Finance.aggregate([
+    const groups = await Loans.aggregate([
         { $match: { managerEmail, months: { $gt: 0 } } },
         {
             $group: {
@@ -166,7 +166,7 @@ const findRevenue = async (managerEmail) => {
 };
 
 const findNextInterest = async (managerEmail) => {
-    const loans = await Finance.find({
+    const loans = await Loans.find({
         managerEmail,
         ...IS_OPEN,
         ...EARNS_INTEREST,

@@ -2,15 +2,13 @@ import { expect } from 'chai';
 import { BaseTest } from '../../test/base-test';
 import User from '../../features/users/users.model';
 import Clients from '../../features/clients/clients.model';
-import Finance from '../../features/loans/loans.model';
+import Loans from '../../features/loans/loans.model';
 import Payments from '../../features/payments/payments.model';
 import { user3 } from '../../test/mocks/users';
 import { client1 } from '../../test/mocks/clients';
 
 const clearDatabase = () =>
-    Promise.all(
-        [User, Clients, Finance, Payments].map((m) => m.deleteMany({}))
-    );
+    Promise.all([User, Clients, Loans, Payments].map((m) => m.deleteMany({})));
 
 const managerEmail = 'owner@example.com';
 const numbers = Array.from({ length: 12 }, (_, i) => i + 1);
@@ -65,7 +63,7 @@ describe('Lists one page at a time', () => {
             ...numbers.map((n) => createClient(n)),
             createClient(99, other),
         ]);
-        await Finance.insertMany([
+        await Loans.insertMany([
             ...numbers.map((n) => createLoan(n)),
             createLoan(99, other),
         ]);
@@ -141,8 +139,8 @@ describe('Lists one page at a time', () => {
         });
 
         beforeEach(async () => {
-            await Finance.deleteMany({ managerEmail });
-            await Finance.insertMany([
+            await Loans.deleteMany({ managerEmail });
+            await Loans.insertMany([
                 createLoan(1, { repaymentPlan: plan('2020-01-01') }),
                 createLoan(2, {
                     comment: 'Sewing machines',
@@ -188,7 +186,7 @@ describe('Lists one page at a time', () => {
         });
 
         it('finds loans by the year they were given', async () => {
-            await Finance.create([
+            await Loans.create([
                 createLoan(20, { dateDisbursed: '2019-12-31' }),
                 createLoan(21, {
                     dateDisbursed: '2019-01-01',
@@ -245,7 +243,7 @@ describe('Lists one page at a time', () => {
         });
 
         it('finds loans by client, comment, amount or date', async () => {
-            await Finance.create(
+            await Loans.create(
                 createLoan(20, {
                     client: 'Acme',
                     comment: 'Generator stock',

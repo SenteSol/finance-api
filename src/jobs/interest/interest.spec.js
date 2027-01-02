@@ -1,13 +1,13 @@
 import { expect } from 'chai';
 import dayjs from 'dayjs';
 import '../../test/base-test';
-import Finance from '../../features/loans/loans.model';
+import Loans from '../../features/loans/loans.model';
 import { accrueInterest, runCron } from './interest';
 
 const daysAgo = (days) => dayjs().subtract(days, 'day').format('YYYY-MM-DD');
 
 const createLoan = (overrides = {}) =>
-    Finance.create({
+    Loans.create({
         loanId: 'loan-1',
         client: 'Test Client',
         managerEmail: 'manager@example.com',
@@ -22,11 +22,11 @@ const createLoan = (overrides = {}) =>
         ...overrides,
     });
 
-const reload = () => Finance.findOne({ loanId: 'loan-1' });
+const reload = () => Loans.findOne({ loanId: 'loan-1' });
 
 describe('Interest cron job', () => {
-    beforeEach(() => Finance.deleteMany({}));
-    after(() => Finance.deleteMany({}));
+    beforeEach(() => Loans.deleteMany({}));
+    after(() => Loans.deleteMany({}));
 
     it("charges a due loan at the loan's own rate", async () => {
         await createLoan();
@@ -94,12 +94,12 @@ describe('Interest cron job', () => {
     });
 
     it('keeps the server up when a run fails', async () => {
-        const { find } = Finance;
-        Finance.find = () => Promise.reject(new Error('No database'));
+        const { find } = Loans;
+        Loans.find = () => Promise.reject(new Error('No database'));
         try {
             await runCron();
         } finally {
-            Finance.find = find;
+            Loans.find = find;
         }
     });
 });

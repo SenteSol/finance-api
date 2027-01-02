@@ -3,7 +3,7 @@ import { expect } from 'chai';
 import { BaseTest, mongodbURI } from '../../test/base-test';
 import User from '../users/users.model';
 import Clients from '../clients/clients.model';
-import Finance from './loans.model';
+import Loans from './loans.model';
 import { user1, user3 } from '../../test/mocks/users';
 import { client1, client2 } from '../../test/mocks/clients';
 import { loan1 } from '../../test/mocks/loans';
@@ -24,7 +24,7 @@ describe('Test the loans feature', function () {
     afterEach(async function () {
         await User.deleteMany({});
         await Clients.deleteMany({});
-        await Finance.deleteMany({});
+        await Loans.deleteMany({});
     });
 
     beforeEach(async function () {
@@ -89,11 +89,11 @@ describe('Test the loans feature', function () {
         await BaseTest.post(`payment/${loanId}`)
             .set('Authorization', access_token)
             .send({ amount: 400, datePaid: '2020-07-27', currency: 'usd' });
-        const before = await Finance.findOne({ loanId });
+        const before = await Loans.findOne({ loanId });
         await BaseTest.put(`finance/${loanId}`)
             .set('Authorization', access_token)
             .send({ comment: 'Edited' });
-        const after = await Finance.findOne({ loanId });
+        const after = await Loans.findOne({ loanId });
         expect(after.comment).to.equal('Edited');
         expect(after.totalOwed).to.equal(before.totalOwed);
         expect(after.pendingPrinciple).to.equal(before.pendingPrinciple);
@@ -107,7 +107,7 @@ describe('Test the loans feature', function () {
         await BaseTest.put(`finance/${loanId}`)
             .set('Authorization', access_token)
             .send({ amount: 1000, rate: 10, dateDisbursed });
-        const loan = await Finance.findOne({ loanId });
+        const loan = await Loans.findOne({ loanId });
         expect(loan.amount).to.equal('$1,000.00');
         expect(loan.months).to.equal(2);
         expect(loan.interestAmount).to.equal('$200.00');
@@ -118,14 +118,14 @@ describe('Test the loans feature', function () {
         );
     });
     it('Should reopen a cleared loan when an edit leaves money owed', async () => {
-        await Finance.updateOne(
+        await Loans.updateOne(
             { loanId },
             { dateCleared: '2020-08-01', totalOwed: '$0.00' }
         );
         await BaseTest.put(`finance/${loanId}`)
             .set('Authorization', access_token)
             .send({ amount: 1000 });
-        expect((await Finance.findOne({ loanId })).dateCleared).to.equal(
+        expect((await Loans.findOne({ loanId })).dateCleared).to.equal(
             undefined
         );
     });
@@ -141,5 +141,9 @@ describe('Test the loans feature', function () {
             .set('Authorization', access_token)
             .send({ ...loan1, dateDisbursed });
         expect(response.status).to.equal(400);
+    });
+
+    it('Should keep loans where they have always been stored', () => {
+        expect(Loans.collection.name).to.equal('finances');
     });
 });

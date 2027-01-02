@@ -3,16 +3,14 @@ import dayjs from 'dayjs';
 import { BaseTest } from './base-test';
 import User from '../features/users/users.model';
 import Clients from '../features/clients/clients.model';
-import Finance from '../features/loans/loans.model';
+import Loans from '../features/loans/loans.model';
 import Payments from '../features/payments/payments.model';
 import { accrueInterest } from '../jobs/interest/interest';
 import { user3 } from './mocks/users';
 import { client1, client2 } from './mocks/clients';
 
 const clearDatabase = () =>
-    Promise.all(
-        [User, Clients, Finance, Payments].map((m) => m.deleteMany({}))
-    );
+    Promise.all([User, Clients, Loans, Payments].map((m) => m.deleteMany({})));
 
 const daysAgo = (days) => dayjs().subtract(days, 'day').format('YYYY-MM-DD');
 
@@ -38,7 +36,7 @@ describe('Balances and client links', () => {
     };
     const pay = (loanId, amount, datePaid = daysAgo(0)) =>
         as('post', `payment/${loanId}`, { amount, datePaid, currency: 'USD' });
-    const reload = (loanId) => Finance.findOne({ loanId }).lean();
+    const reload = (loanId) => Loans.findOne({ loanId }).lean();
     const addClient = async (client = client1, auth = token) =>
         (await as('post', 'client', client, auth)).body.client;
 
@@ -57,7 +55,7 @@ describe('Balances and client links', () => {
 
         it('charges interest that fell due before taking a payment', async () => {
             const { loanId } = await addLoan();
-            await Finance.updateOne({ loanId }, { dateUpdated: daysAgo(30) });
+            await Loans.updateOne({ loanId }, { dateUpdated: daysAgo(30) });
             await pay(loanId, 100);
             const loan = await reload(loanId);
             expect(loan.interestAmount).to.equal('$100.00');
@@ -68,7 +66,7 @@ describe('Balances and client links', () => {
 
         it('takes a payment dated before the due date first', async () => {
             const { loanId } = await addLoan();
-            await Finance.updateOne({ loanId }, { dateUpdated: daysAgo(30) });
+            await Loans.updateOne({ loanId }, { dateUpdated: daysAgo(30) });
             await pay(loanId, 500, daysAgo(1));
             await accrueInterest();
             expect((await reload(loanId)).totalOwed).to.equal('$550.00');
@@ -82,7 +80,7 @@ describe('Balances and client links', () => {
 
         it('never turns unpaid interest into principal', async () => {
             const { loanId } = await addLoan();
-            await Finance.updateOne(
+            await Loans.updateOne(
                 { loanId },
                 { pendingPrinciple: '$500.00', totalOwed: '$550.00' }
             );
@@ -126,7 +124,7 @@ describe('Balances and client links', () => {
 
         it('restores only the principal that the payment covered', async () => {
             const { loanId } = await addLoan();
-            await Finance.updateOne(
+            await Loans.updateOne(
                 { loanId },
                 { pendingPrinciple: '$500.00', totalOwed: '$550.00' }
             );
@@ -162,14 +160,14 @@ describe('Balances and client links', () => {
     it('keeps the payment when the loan cannot be updated', async () => {
         const { loanId } = await addLoan();
         const { paymentId } = (await pay(loanId, 400)).body.newPayment;
-        const { updateOne } = Finance;
-        Finance.updateOne = async () => ({ matchedCount: 0 });
+        const { updateOne } = Loans;
+        Loans.updateOne = async () => ({ matchedCount: 0 });
         try {
             const deleted = await as('delete', `payment/${paymentId}`);
             const added = await pay(loanId, 100);
             expect([deleted.status, added.status]).to.deep.equal([409, 409]);
         } finally {
-            Finance.updateOne = updateOne;
+            Loans.updateOne = updateOne;
         }
         const payments = await Payments.find().lean();
         expect(payments.map((p) => p.paymentId)).to.deep.equal([paymentId]);
@@ -212,7 +210,7 @@ describe('Balances and client links', () => {
             const { clientId, clientName } = await addClient();
             const linked = await addLoan({ client: undefined, clientId });
             const older = await addLoan({ client: clientName });
-            await Finance.updateOne(
+            await Loans.updateOne(
                 { loanId: older.loanId },
                 { $unset: { clientId: 1 } }
             );
@@ -252,7 +250,7 @@ describe('Balances and client links', () => {
         it('shows the link of older loans without saving anything', async () => {
             const { clientId, clientName } = await addClient();
             const { loanId } = await addLoan({ client: clientName });
-            await Finance.updateOne({ loanId }, { $unset: { clientId: 1 } });
+            await Loans.updateOne({ loanId }, { $unset: { clientId: 1 } });
             for (const url of ['finance', 'finance/manager/email']) {
                 const { body } = await as('get', url);
                 expect(body[0].clientId).to.equal(clientId);

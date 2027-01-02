@@ -3,7 +3,7 @@ import dayjs from 'dayjs';
 import { BaseTest } from '../../../test/base-test';
 import User from '../../users/users.model';
 import Clients from '../../clients/clients.model';
-import Finance from '../loans.model';
+import Loans from '../loans.model';
 import Payments from '../../payments/payments.model';
 import { user3 } from '../../../test/mocks/users';
 import { client1 } from '../../../test/mocks/clients';
@@ -11,9 +11,7 @@ import { client1 } from '../../../test/mocks/clients';
 const managerEmail = 'owner@example.com';
 const daysAgo = (days) => dayjs().subtract(days, 'day').format('YYYY-MM-DD');
 const clear = () =>
-    Promise.all(
-        [User, Clients, Finance, Payments].map((m) => m.deleteMany({}))
-    );
+    Promise.all([User, Clients, Loans, Payments].map((m) => m.deleteMany({})));
 
 // Paid back every week, starting some days ago
 const createLoan = (loanId, days, overrides = {}) => ({
@@ -60,7 +58,7 @@ describe('Today list', () => {
     });
 
     it('sorts loans into late, due today and coming up', async () => {
-        await Finance.create([
+        await Loans.create([
             createLoan('late', 10),
             createLoan('later', 20),
             createLoan('today', 7),
@@ -108,7 +106,7 @@ describe('Today list', () => {
                 totalOwed: amount,
                 repaymentPlan: plan(amount),
             });
-        await Finance.create([
+        await Loans.create([
             inCurrency('a', '$100.00'),
             inCurrency('b', 'UGX 5,000.00'),
             inCurrency('c', 'UGX 7,000.00'),
@@ -121,7 +119,7 @@ describe('Today list', () => {
     });
 
     it('includes the interest that falls due today', async () => {
-        await Finance.create(
+        await Loans.create(
             createLoan('monthly', 30, {
                 rate: '10%',
                 repaymentPlan: {
@@ -138,7 +136,7 @@ describe('Today list', () => {
     });
 
     it('drops a loan once today is paid', async () => {
-        await Finance.create(createLoan('today', 7));
+        await Loans.create(createLoan('today', 7));
         const { status } = await BaseTest.post('payment/today')
             .set('Authorization', token)
             .send({ amount: 250, currency: 'USD', datePaid: daysAgo(0) });
@@ -156,7 +154,7 @@ describe('Today list', () => {
             clientName: 'Acme',
             clientContactNumber: '0777 123456',
         });
-        await Finance.create(createLoan('today', 7));
+        await Loans.create(createLoan('today', 7));
         const { dueToday } = await getToday();
         expect(dueToday[0]).to.include({
             clientNumber: '0777 123456',

@@ -1,16 +1,16 @@
 import { expect } from 'chai';
 import dayjs from 'dayjs';
-import { BaseTest } from '../../../test/base-test';
-import User from '../../users/users.model';
-import Finance from '../loans.model';
-import Payments from '../../payments/payments.model';
-import { accrueInterest } from '../../../jobs/interest/interest';
-import { user3 } from '../../../test/mocks/users';
+import { BaseTest } from '../../test/base-test';
+import User from '../users/users.model';
+import Loans from './loans.model';
+import Payments from '../payments/payments.model';
+import { accrueInterest } from '../../jobs/interest/interest';
+import { user3 } from '../../test/mocks/users';
 
 const managerEmail = 'owner@example.com';
 const daysAgo = (days) => dayjs().subtract(days, 'day').format('YYYY-MM-DD');
 const clear = () =>
-    Promise.all([User, Finance, Payments].map((m) => m.deleteMany({})));
+    Promise.all([User, Loans, Payments].map((m) => m.deleteMany({})));
 
 describe('Closing loans', () => {
     let token;
@@ -26,7 +26,7 @@ describe('Closing loans', () => {
             currency: 'USD',
             datePaid: daysAgo(0),
         });
-    const reload = () => Finance.findOne({ loanId: 'loan-1' }).lean();
+    const reload = () => Loans.findOne({ loanId: 'loan-1' }).lean();
     const summary = async () => (await send('get', 'finance/summary')).body;
     const idsWith = async (status) => {
         const { body } = await send(
@@ -43,7 +43,7 @@ describe('Closing loans', () => {
             email: managerEmail,
         });
         token = body.token;
-        await Finance.create({
+        await Loans.create({
             loanId: 'loan-1',
             client: 'Acme',
             managerEmail,
@@ -119,12 +119,12 @@ describe('Closing loans', () => {
         expect((await close('forgotten')).status).to.equal(400);
         await close('settled');
         expect((await close('written-off')).status).to.equal(400);
-        await Finance.updateOne({}, { totalOwed: '$0.00' });
+        await Loans.updateOne({}, { totalOwed: '$0.00' });
         expect((await reopen()).status).to.equal(400);
     });
 
     it("leaves other lenders' loans alone", async () => {
-        await Finance.updateOne({}, { managerEmail: 'stranger@example.com' });
+        await Loans.updateOne({}, { managerEmail: 'stranger@example.com' });
         expect((await close('settled')).body.message).to.match(/no loans/);
         expect(await reload()).to.not.have.property('dateCleared');
     });
@@ -140,12 +140,12 @@ describe('Closing loans', () => {
     });
 
     it('asks to try again when the loan changed in the meantime', async () => {
-        const { updateOne } = Finance;
-        Finance.updateOne = async () => ({ matchedCount: 0 });
+        const { updateOne } = Loans;
+        Loans.updateOne = async () => ({ matchedCount: 0 });
         try {
             expect((await close('settled')).status).to.equal(409);
         } finally {
-            Finance.updateOne = updateOne;
+            Loans.updateOne = updateOne;
         }
         expect(await reload()).to.not.have.property('dateCleared');
     });

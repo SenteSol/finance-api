@@ -1,6 +1,6 @@
 import { findPage } from '../../lib/pagination/pagination';
 import Payments from '../payments/payments.model';
-import Finance from './loans.model';
+import Loans from './loans.model';
 import { filterLoans } from './queries/filters';
 import { findOwnLoan } from './queries/own-loan';
 import { presentLoans } from './queries/present-loans';
@@ -11,9 +11,9 @@ import { findToday } from './today/today';
 
 const SEARCH_FIELDS = ['client', 'comment', 'amount', 'dateDisbursed'];
 
-class FinanceController {
+class LoansController {
     static async getAllLoans(req, res) {
-        const loans = await Finance.find({
+        const loans = await Loans.find({
             managerEmail: req.user.email,
         }).sort({ _id: -1 });
         if (loans.length === 0) {
@@ -28,7 +28,7 @@ class FinanceController {
         const { email: managerEmail } = req.user;
         if (req.query.page) {
             const { items, total } = await findPage(
-                Finance,
+                Loans,
                 await filterLoans(managerEmail, req.query),
                 req.query,
                 SEARCH_FIELDS
@@ -38,7 +38,7 @@ class FinanceController {
                 total,
             });
         }
-        const loans = await Finance.find({ managerEmail }).sort({
+        const loans = await Loans.find({ managerEmail }).sort({
             _id: -1,
         });
         res.json(await presentLoans(loans, managerEmail));
@@ -54,7 +54,7 @@ class FinanceController {
 
     static async getLoan(req, res) {
         const { id } = req.params;
-        const loan = await findOwnLoan(req);
+        const loan = await findOwnLoan(req.user.email, req.params.id);
         if (!loan) {
             return unknownLoan(res);
         }
@@ -68,7 +68,7 @@ class FinanceController {
 
     static async deleteLoan(req, res) {
         const { id } = req.params;
-        const loan = await findOwnLoan(req);
+        const loan = await findOwnLoan(req.user.email, req.params.id);
         if (!loan) {
             return unknownLoan(res);
         }
@@ -78,4 +78,4 @@ class FinanceController {
     }
 }
 
-export default FinanceController;
+export default LoansController;

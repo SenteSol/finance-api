@@ -1,5 +1,5 @@
 import dayjs from 'dayjs';
-import Finance from '../loans.model';
+import Loans from '../loans.model';
 import { IS_OPEN } from '../queries/filters';
 import { DATE_FORMAT } from '../rules/loan-rules';
 import {
@@ -35,8 +35,8 @@ const addUp = (loans) =>
 export const findToday = async (managerEmail) => {
     const open = { managerEmail, ...IS_OPEN };
     const [planned, withoutPlan] = await Promise.all([
-        Finance.find({ ...open, repaymentPlan: { $ne: null } }),
-        Finance.countDocuments({ ...open, repaymentPlan: null }),
+        Loans.find({ ...open, repaymentPlan: { $ne: null } }),
+        Loans.countDocuments({ ...open, repaymentPlan: null }),
     ]);
     const loans = (await presentLoans(planned, managerEmail)).sort((a, b) =>
         (a.nextDueDate ?? '').localeCompare(b.nextDueDate ?? '')

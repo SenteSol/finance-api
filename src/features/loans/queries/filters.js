@@ -1,9 +1,7 @@
-import Finance from '../loans.model';
-import { withClientIds } from '../../clients/borrowers';
+import Loans from '../loans.model';
 import { summariseRepayment } from '../repayments/repayments';
 
 export const LOAN_STATUSES = ['open', 'late', 'cleared', 'written-off'];
-export const CLIENT_LOANS = ['open', 'none'];
 
 // Amounts are stored as text, such as "UGX 0.00"
 const NOTHING = /^\D*0(\.0+)?$/;
@@ -24,7 +22,7 @@ const CURRENCY_FILTERS = {
 
 // How late a loan is depends on today, so it can't be looked up directly
 export const findLateLoans = async (managerEmail) => {
-    const loans = await Finance.find({
+    const loans = await Loans.find({
         managerEmail,
         ...IS_OPEN,
         repaymentPlan: { $ne: null },
@@ -52,16 +50,3 @@ export const filterLoans = async (
     ...CURRENCY_FILTERS[currency],
     ...(year && { dateDisbursed: { $regex: `^${year}-` } }),
 });
-
-export const filterClients = async (managerEmail, { loans }) => {
-    if (!loans) return { managerEmail };
-    const openLoans = await withClientIds(
-        await Finance.find({ managerEmail, ...IS_OPEN }),
-        managerEmail
-    );
-    const borrowers = openLoans.map(({ clientId }) => clientId).filter(Boolean);
-    return {
-        managerEmail,
-        clientId: loans === 'open' ? { $in: borrowers } : { $nin: borrowers },
-    };
-};

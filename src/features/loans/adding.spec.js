@@ -1,13 +1,13 @@
 import { expect } from 'chai';
-import { BaseTest } from '../../../test/base-test';
-import User from '../../users/users.model';
-import Clients from '../../clients/clients.model';
-import Finance from '../loans.model';
-import { user3 } from '../../../test/mocks/users';
+import { BaseTest } from '../../test/base-test';
+import User from '../users/users.model';
+import Clients from '../clients/clients.model';
+import Loans from './loans.model';
+import { user3 } from '../../test/mocks/users';
 
 const managerEmail = 'owner@example.com';
 const clear = () =>
-    Promise.all([User, Clients, Finance].map((m) => m.deleteMany({})));
+    Promise.all([User, Clients, Loans].map((m) => m.deleteMany({})));
 
 describe('Adding loans quickly', () => {
     let token;
@@ -66,7 +66,7 @@ describe('Adding loans quickly', () => {
         ]) {
             expect((await addLoan(borrower)).status).to.equal(400);
         }
-        expect(await Finance.countDocuments()).to.equal(0);
+        expect(await Loans.countDocuments()).to.equal(0);
     });
 
     it('takes clients with only a name and number, and more later', async () => {
