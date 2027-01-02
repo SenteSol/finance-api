@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { celebrate, Joi, Segments } from 'celebrate';
 import ClientController from './clients.controller';
 import { authenticate } from '../users/passport';
-import { CLIENT_LOANS } from '../loans/queries/filters';
+import { CLIENT_LOANS } from './client-filters';
 import { validatePageQuery } from '../../lib/pagination/pagination';
 
 const router = Router();

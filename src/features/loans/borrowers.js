@@ -1,6 +1,7 @@
 import shortid from 'shortid';
-import Clients from './clients.model';
-import Finance from '../loans/loans.model';
+import Clients from '../clients/clients.model';
+import Loans from './loans.model';
+import { IS_OPEN } from './queries/filters';
 
 // Older loans only hold the client's name. They belong to a client when
 // exactly one of the lender's clients has that name.
@@ -48,6 +49,15 @@ export const withClientIds = async (loans, managerEmail) => {
     return loans;
 };
 
+// The ids of the clients who have an open loan
+export const findOpenBorrowerIds = async (managerEmail) => {
+    const loans = await withClientIds(
+        await Loans.find({ managerEmail, ...IS_OPEN }),
+        managerEmail
+    );
+    return loans.map(({ clientId }) => clientId).filter(Boolean);
+};
+
 // Renames a client along with their loans, linking older ones on the way
 export const saveClientChanges = async (client, changes) => {
     const { managerEmail, clientId, clientName: oldName } = client;
@@ -61,7 +71,7 @@ export const saveClientChanges = async (client, changes) => {
     const isTheirs = ownsName
         ? { $or: [{ clientId }, { clientId: null, client: oldName }] }
         : { clientId };
-    await Finance.updateMany(
+    await Loans.updateMany(
         { managerEmail, ...isTheirs },
         { clientId, client: clientName }
     );

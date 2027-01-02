@@ -3,7 +3,7 @@ import dayjs from 'dayjs';
 import { BaseTest } from '../../../test/base-test';
 import User from '../../users/users.model';
 import Clients from '../../clients/clients.model';
-import Finance from '../loans.model';
+import Loans from '../loans.model';
 import { user3 } from '../../../test/mocks/users';
 import { client1 } from '../../../test/mocks/clients';
 
@@ -13,7 +13,7 @@ const monthsAgo = (months) =>
     dayjs().subtract(months, 'month').format('YYYY-MM-DD');
 
 const clearDatabase = () =>
-    Promise.all([User, Clients, Finance].map((m) => m.deleteMany({})));
+    Promise.all([User, Clients, Loans].map((m) => m.deleteMany({})));
 
 const createLoan = (loanId, overrides = {}) => ({
     loanId,
@@ -31,9 +31,9 @@ const createLoan = (loanId, overrides = {}) => ({
 });
 
 // Saved through the model, so with numbers next to the text
-const saveWithNumbers = (...loans) => Finance.create(loans);
+const saveWithNumbers = (...loans) => Loans.create(loans);
 // Loans from before amounts were stored as numbers
-const saveTextOnly = (...loans) => Finance.collection.insertMany(loans);
+const saveTextOnly = (...loans) => Loans.collection.insertMany(loans);
 
 describe('Loan summary', () => {
     let token;

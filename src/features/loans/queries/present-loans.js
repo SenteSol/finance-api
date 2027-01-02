@@ -1,5 +1,5 @@
 import Clients from '../../clients/clients.model';
-import { withClientIds } from '../../clients/borrowers';
+import { withClientIds } from '../borrowers';
 import { summariseRepayment } from '../repayments/repayments';
 
 const findContacts = async (loans, managerEmail) => {

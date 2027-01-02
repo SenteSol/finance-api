@@ -2,7 +2,7 @@ import { expect } from 'chai';
 import { BaseTest } from './base-test';
 import User from '../features/users/users.model';
 import Clients from '../features/clients/clients.model';
-import Finance from '../features/loans/loans.model';
+import Loans from '../features/loans/loans.model';
 import Payments from '../features/payments/payments.model';
 import { user3 } from './mocks/users';
 import { client1 } from './mocks/clients';
@@ -10,9 +10,7 @@ import { loan1 } from './mocks/loans';
 import { payment1 } from './mocks/payments';
 
 const clearDatabase = () =>
-    Promise.all(
-        [User, Clients, Finance, Payments].map((m) => m.deleteMany({}))
-    );
+    Promise.all([User, Clients, Loans, Payments].map((m) => m.deleteMany({})));
 
 const register = async (email) => {
     const { body } = await BaseTest.post('auth').send({ ...user3, email });
@@ -91,7 +89,7 @@ describe('Access control', () => {
         await as(stranger, 'delete', `client/${clientId}`);
 
         expect((await Clients.findOne({ clientId })).city).to.equal('Kampala');
-        expect((await Finance.findOne({ loanId })).comment).to.equal(undefined);
+        expect((await Loans.findOne({ loanId })).comment).to.equal(undefined);
         expect(await Payments.countDocuments({ loanId })).to.equal(1);
     });
 
@@ -102,8 +100,8 @@ describe('Access control', () => {
     });
 
     it('returns a 500 instead of hanging when the database fails', async () => {
-        const { find } = Finance;
-        Finance.find = () => {
+        const { find } = Loans;
+        Loans.find = () => {
             throw new Error('database down');
         };
         try {
@@ -111,7 +109,7 @@ describe('Access control', () => {
             expect(status).to.equal(500);
             expect(body.message).to.equal('Something went wrong');
         } finally {
-            Finance.find = find;
+            Loans.find = find;
         }
     });
 });

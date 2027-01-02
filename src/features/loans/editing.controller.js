@@ -1,20 +1,20 @@
-import { currencyOf, parseAmount } from '../../../lib/money/money';
-import { resolveBorrower } from '../../clients/borrowers';
-import Payments from '../../payments/payments.model';
-import { findOwnLoan } from '../queries/own-loan';
+import { currencyOf, parseAmount } from '../../lib/money/money';
+import { resolveBorrower } from './borrowers';
+import Payments from '../payments/payments.model';
+import { findOwnLoan } from './queries/own-loan';
 import {
     buildPlan,
     canStartOn,
     coversWholeLoan,
-} from '../repayments/repayments';
-import { invalidDate, unknownClient, unknownLoan } from '../responses';
-import { buildLoanTerms, isPastDate } from '../rules/loan-rules';
+} from './repayments/repayments';
+import { invalidDate, unknownClient, unknownLoan } from './responses';
+import { buildLoanTerms, isPastDate } from './rules/loan-rules';
 
 class EditingController {
     static async updateLoan(req, res) {
         const { client, clientId, comment, repaymentPlan, ...terms } = req.body;
         const { id } = req.params;
-        const loan = await findOwnLoan(req);
+        const loan = await findOwnLoan(req.user.email, req.params.id);
         if (!loan) {
             return unknownLoan(res);
         }

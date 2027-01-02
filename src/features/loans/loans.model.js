@@ -30,7 +30,7 @@ const RepaymentPlanSchema = new Schema(
 );
 
 //Create Schema
-const FinanceSchema = new Schema({
+const LoanSchema = new Schema({
     loanId: {
         type: String,
         required: true,
@@ -99,11 +99,12 @@ const FinanceSchema = new Schema({
     },
 });
 
-storeCents(FinanceSchema, {
+storeCents(LoanSchema, {
     fields: ['amount', 'pendingPrinciple', 'interestAmount', 'totalOwed'],
     currencyFrom: 'amount',
 });
 
-let Finance = mongoose.model('finance', FinanceSchema);
+// Keeps its first name, because that is where the loans are stored
+const Loans = mongoose.model('finance', LoanSchema);
 
-export default Finance;
+export default Loans;

@@ -1,9 +1,9 @@
 import shortid from 'shortid';
-import { createBorrower, resolveBorrower } from '../../clients/borrowers';
-import Finance from '../loans.model';
-import { buildPlan, canStartOn } from '../repayments/repayments';
-import { invalidDate, unknownClient } from '../responses';
-import { buildLoanTerms, isPastDate } from '../rules/loan-rules';
+import { createBorrower, resolveBorrower } from './borrowers';
+import Loans from './loans.model';
+import { buildPlan, canStartOn } from './repayments/repayments';
+import { invalidDate, unknownClient } from './responses';
+import { buildLoanTerms, isPastDate } from './rules/loan-rules';
 
 class AddingController {
     static async addLoan(req, res) {
@@ -26,7 +26,7 @@ class AddingController {
             : await resolveBorrower(managerEmail, req.body);
         if (!borrower) return unknownClient(res);
 
-        const newLoan = new Finance({
+        const newLoan = new Loans({
             loanId: shortid.generate(),
             ...borrower,
             managerEmail,

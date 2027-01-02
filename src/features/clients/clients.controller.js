@@ -1,7 +1,7 @@
 import Clients from './clients.model';
 import shortid from 'shortid';
-import { saveClientChanges } from './borrowers';
-import { filterClients } from '../loans/queries/filters';
+import { filterClients } from './client-filters';
+import { saveClientChanges } from '../loans/borrowers';
 import { findPage } from '../../lib/pagination/pagination';
 
 const SEARCH_FIELDS = [

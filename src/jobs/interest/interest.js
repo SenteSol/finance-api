@@ -1,5 +1,5 @@
 import cron from 'node-cron';
-import Finance from '../../features/loans/loans.model';
+import Loans from '../../features/loans/loans.model';
 import { chargeInterest } from '../../features/loans/rules/loan-rules';
 import { updateIfUnchanged } from '../../features/loans/queries/loan-updates';
 
@@ -25,7 +25,7 @@ const tryChargeLoan = async (loan) => {
 // Charges every open loan for the periods it has completed and returns how
 // many loans were charged.
 export const accrueInterest = async () => {
-    const loans = await Finance.find({
+    const loans = await Loans.find({
         dateCleared: null,
         dateWrittenOff: null,
     });

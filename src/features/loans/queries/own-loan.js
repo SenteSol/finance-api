@@ -1,7 +1,4 @@
-import Finance from '../loans.model';
+import Loans from '../loans.model';
 
-export const findOwnLoan = (req) =>
-    Finance.findOne({
-        loanId: req.params.id,
-        managerEmail: req.user.email,
-    });
+export const findOwnLoan = (managerEmail, loanId) =>
+    Loans.findOne({ loanId, managerEmail });

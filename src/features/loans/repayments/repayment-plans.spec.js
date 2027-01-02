@@ -2,11 +2,11 @@ import { expect } from 'chai';
 import dayjs from 'dayjs';
 import { BaseTest } from '../../../test/base-test';
 import User from '../../users/users.model';
-import Finance from '../loans.model';
+import Loans from '../loans.model';
 import { user3 } from '../../../test/mocks/users';
 
 const clearDatabase = () =>
-    Promise.all([User, Finance].map((m) => m.deleteMany({})));
+    Promise.all([User, Loans].map((m) => m.deleteMany({})));
 const daysAgo = (days) => dayjs().subtract(days, 'day').format('YYYY-MM-DD');
 
 describe('Repayment plans', () => {
@@ -23,7 +23,7 @@ describe('Repayment plans', () => {
             ...overrides,
         });
     const plan = { instalments: 3, frequency: 'monthly' };
-    const reload = (loanId) => Finance.findOne({ loanId }).lean();
+    const reload = (loanId) => Loans.findOne({ loanId }).lean();
 
     beforeEach(async () => {
         await clearDatabase();
